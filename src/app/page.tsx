@@ -1,3 +1,260 @@
-export default function Home() {
-  return <></>;
+"use client"
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { 
+  INITIAL_LEVELS, 
+  RobotState, 
+  CommandType, 
+  GameLevel,
+  INITIAL_LEVELS as levels
+} from './lib/game-types';
+import { getNextPosition, isOutOfBounds } from './lib/game-utils';
+import { GridMap } from '@/components/game/GridMap';
+import { InstructionEditor } from '@/components/game/InstructionEditor';
+import { Toaster } from '@/components/ui/toaster';
+import { useToast } from '@/hooks/use-toast';
+import { Zap, Cpu, Terminal, ShieldCheck } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export default function CircuitPuzzlesPage() {
+  const [level, setLevel] = useState<GameLevel>(levels[0]);
+  const [robot, setRobot] = useState<RobotState>({
+    pos: levels[0].startPos,
+    dir: levels[0].startDir,
+    status: 'IDLE'
+  });
+  const [program, setProgram] = useState<CommandType[]>([]);
+  const [execIndex, setExecIndex] = useState<number | null>(null);
+  const [isExecuting, setIsExecuting] = useState(false);
+  
+  const { toast } = useToast();
+
+  const resetRobot = useCallback(() => {
+    setRobot({
+      pos: level.startPos,
+      dir: level.startDir,
+      status: 'IDLE'
+    });
+    setExecIndex(null);
+    setIsExecuting(false);
+  }, [level]);
+
+  const handleRun = () => {
+    if (program.length === 0) return;
+    setIsExecuting(true);
+    setExecIndex(0);
+  };
+
+  const handleAddCommand = (type: CommandType) => {
+    if (program.length >= 15) {
+      toast({
+        title: "Memory Full",
+        description: "Robot's instruction buffer is at capacity.",
+        variant: "destructive"
+      });
+      return;
+    }
+    setProgram([...program, type]);
+  };
+
+  const handleRemoveCommand = (index: number) => {
+    setProgram(program.filter((_, i) => i !== index));
+  };
+
+  // Execution Loop
+  useEffect(() => {
+    if (!isExecuting || execIndex === null || execIndex >= program.length) {
+      if (isExecuting && execIndex === program.length) {
+        setIsExecuting(false);
+        if (robot.status === 'IDLE') {
+           setRobot(prev => ({ ...prev, status: 'FAIL' }));
+           toast({
+             title: "Sequence Halted",
+             description: "Robot finished program without activating core.",
+             variant: "destructive"
+           });
+        }
+      }
+      return;
+    }
+
+    const command = program[execIndex];
+    const timer = setTimeout(() => {
+      setRobot((prev) => {
+        let nextPos = prev.pos;
+        let nextDir = prev.dir;
+        let nextStatus = prev.status;
+
+        if (command === 'MOVE_FORWARD') {
+          nextPos = getNextPosition(prev.pos, prev.dir);
+          if (isOutOfBounds(nextPos)) {
+            nextStatus = 'CRASHED';
+          } else {
+            const tile = level.grid[nextPos.y][nextPos.x];
+            if (tile === 'HAZARD') nextStatus = 'CRASHED';
+          }
+        } else if (command === 'TURN_LEFT') {
+          nextDir = ((prev.dir + 3) % 4) as any;
+        } else if (command === 'TURN_RIGHT') {
+          nextDir = ((prev.dir + 1) % 4) as any;
+        } else if (command === 'ACTIVATE') {
+          const tile = level.grid[prev.pos.y][prev.pos.x];
+          if (tile === 'GOAL') {
+            nextStatus = 'WIN';
+          } else {
+            nextStatus = 'FAIL';
+          }
+        }
+
+        return { pos: nextPos, dir: nextDir, status: nextStatus };
+      });
+
+      setExecIndex(execIndex + 1);
+    }, 600);
+
+    return () => clearTimeout(timer);
+  }, [isExecuting, execIndex, program, level, toast, robot.status]);
+
+  // Handle Finish State
+  useEffect(() => {
+    if (robot.status === 'WIN') {
+      setIsExecuting(false);
+      setExecIndex(null);
+      toast({
+        title: "Power Restored!",
+        description: "Neural core online. Level completed.",
+      });
+    } else if (robot.status === 'CRASHED') {
+      setIsExecuting(false);
+      setExecIndex(null);
+      toast({
+        title: "Critical Error",
+        description: "Robot sustained structural damage.",
+        variant: "destructive"
+      });
+    }
+  }, [robot.status, toast]);
+
+  return (
+    <div className="min-h-screen bg-background text-foreground flex flex-col font-body">
+      {/* Top Header */}
+      <header className="border-b border-white/10 bg-card p-4">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-primary/20 rounded-lg flex items-center justify-center text-primary">
+              <Cpu className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight uppercase">Circuit Puzzles</h1>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Autonomous Navigation v2.5</p>
+            </div>
+          </div>
+
+          <div className="flex gap-6 items-center">
+             <div className="hidden md:flex gap-4">
+               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-tighter text-muted-foreground">
+                 <Terminal className="w-4 h-4" />
+                 Lvl 01: The Conduit
+               </div>
+               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-tighter text-muted-foreground">
+                 <ShieldCheck className="w-4 h-4" />
+                 Secure Link
+               </div>
+             </div>
+             <div className="px-3 py-1 bg-secondary/10 border border-secondary/20 rounded-full flex items-center gap-2">
+               <Zap className="w-3 h-3 text-secondary fill-secondary" />
+               <span className="text-[10px] font-bold text-secondary uppercase">Power Core Detected</span>
+             </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-8 grid md:grid-cols-[1fr,360px] gap-8">
+        
+        {/* Left Column: Game World */}
+        <div className="flex flex-col gap-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold tracking-tight flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              Real-time Simulation
+            </h2>
+            <div className="flex gap-2">
+              <div className={cn(
+                "w-3 h-3 rounded-full",
+                robot.status === 'WIN' ? "bg-green-500 shadow-[0_0_8px_green]" : 
+                robot.status === 'CRASHED' || robot.status === 'FAIL' ? "bg-red-500 shadow-[0_0_8px_red]" : "bg-primary animate-pulse shadow-[0_0_8px_hsl(var(--primary))]"
+              )} />
+              <span className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">
+                System: {robot.status}
+              </span>
+            </div>
+          </div>
+          
+          <div className="relative group">
+            <GridMap level={level} robot={robot} />
+            
+            {/* Overlay for Win */}
+            {robot.status === 'WIN' && (
+              <div className="absolute inset-0 bg-secondary/20 backdrop-blur-sm rounded-xl flex items-center justify-center animate-in fade-in zoom-in duration-500 z-50">
+                <div className="bg-card border-2 border-secondary p-8 rounded-2xl shadow-2xl text-center space-y-4 max-w-sm">
+                  <div className="w-16 h-16 bg-secondary/20 rounded-full mx-auto flex items-center justify-center text-secondary">
+                    <Zap className="w-10 h-10 fill-current" />
+                  </div>
+                  <h2 className="text-3xl font-black uppercase italic tracking-tighter">Power Restored</h2>
+                  <p className="text-sm text-muted-foreground font-medium">Neural pathways reconnected. Transitioning to next sector...</p>
+                  <button 
+                    onClick={resetRobot}
+                    className="w-full bg-secondary hover:bg-secondary/90 text-white font-bold py-3 rounded-lg uppercase tracking-widest transition-all"
+                  >
+                    Next Level
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+            <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">Diagnostic Log</h3>
+            <div className="space-y-2 font-code text-[11px] leading-relaxed">
+              <p className="text-primary flex gap-4"><span className="opacity-40">09:12:01</span> [INFO] Initializing grid sequence...</p>
+              <p className="text-white/60 flex gap-4"><span className="opacity-40">09:12:02</span> [OK] Sensors calibrated. Path mapped.</p>
+              <p className="text-secondary flex gap-4"><span className="opacity-40">09:12:03</span> [SCAN] Target detected at coordinates [7,0].</p>
+              {robot.status === 'CRASHED' && (
+                <p className="text-red-500 flex gap-4"><span className="opacity-40">09:12:04</span> [FATAL] Collision detected. Integrity at 0%.</p>
+              )}
+              {robot.status === 'WIN' && (
+                <p className="text-green-500 flex gap-4"><span className="opacity-40">09:12:05</span> [SUCCESS] Energy surge detected. Core active.</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Instruction Builder */}
+        <aside className="relative">
+          <InstructionEditor 
+            program={program}
+            execIndex={execIndex}
+            isExecuting={isExecuting}
+            onAddCommand={handleAddCommand}
+            onRemoveCommand={handleRemoveCommand}
+            onClear={() => setProgram([])}
+            onRun={handleRun}
+            onReset={resetRobot}
+          />
+        </aside>
+      </main>
+
+      <footer className="p-4 border-t border-white/5 bg-black/20">
+        <div className="max-w-7xl mx-auto flex justify-between items-center text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
+          <div>Circuit Puzzles // Sector 01</div>
+          <div className="flex gap-4">
+            <span>Terminal: Online</span>
+            <span>Uptime: 00:04:12</span>
+          </div>
+        </div>
+      </footer>
+      <Toaster />
+    </div>
+  );
 }

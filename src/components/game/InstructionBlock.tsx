@@ -1,0 +1,62 @@
+"use client"
+
+import React from 'react';
+import { CommandType } from '@/app/lib/game-types';
+import { ArrowUp, RotateCcw, RotateCw, Zap, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface InstructionBlockProps {
+  type: CommandType;
+  isActive?: boolean;
+  isCompleted?: boolean;
+  onRemove?: () => void;
+  variant?: 'EDITOR' | 'PICKER';
+}
+
+const COMMAND_DETAILS = {
+  MOVE_FORWARD: { label: 'Move Forward', icon: ArrowUp, color: 'bg-primary' },
+  TURN_LEFT: { label: 'Turn Left', icon: RotateCcw, color: 'bg-accent' },
+  TURN_RIGHT: { label: 'Turn Right', icon: RotateCw, color: 'bg-accent' },
+  ACTIVATE: { label: 'Activate Core', icon: Zap, color: 'bg-secondary' },
+};
+
+export const InstructionBlock: React.FC<InstructionBlockProps> = ({ 
+  type, 
+  isActive, 
+  isCompleted, 
+  onRemove,
+  variant = 'EDITOR'
+}) => {
+  const { label, icon: Icon, color } = COMMAND_DETAILS[type];
+
+  return (
+    <div 
+      className={cn(
+        "group relative flex items-center gap-3 p-3 rounded-lg border border-white/10 transition-all cursor-pointer select-none",
+        color,
+        "text-white font-medium shadow-lg",
+        isActive && "ring-2 ring-white scale-105 z-10",
+        isCompleted && "opacity-40 grayscale",
+        variant === 'PICKER' && "hover:scale-105 active:scale-95"
+      )}
+    >
+      <div className="bg-black/20 p-1.5 rounded-md">
+        <Icon className="w-5 h-5" />
+      </div>
+      <span className="text-sm tracking-wide uppercase font-bold">{label}</span>
+      
+      {onRemove && (
+        <button 
+          onClick={(e) => { e.stopPropagation(); onRemove(); }}
+          className="ml-auto p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/20 rounded"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
+
+      {isActive && (
+        <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-1 h-8 bg-white rounded-full animate-pulse" />
+      )}
+    </div>
+  );
+};
