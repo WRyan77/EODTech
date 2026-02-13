@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -15,7 +14,7 @@ import { ModulePicker } from '@/components/game/ModulePicker';
 import { ProgramLoop } from '@/components/game/ProgramLoop';
 import { Toaster } from '@/components/ui/toaster';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Bomb, Star, Settings, User, Terminal } from 'lucide-react';
+import { ShieldAlert, Bomb, Star, Settings, User, Terminal, Volume2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Dialog,
@@ -27,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { textToSpeech } from '@/ai/flows/tts-flow';
 
 export default function BombDisposalPage() {
   const [levelIndex, setLevelIndex] = useState(0);
@@ -34,6 +34,7 @@ export default function BombDisposalPage() {
   const [agentName, setAgentName] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState('');
   const [showNameDialog, setShowNameDialog] = useState(true);
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   const level = INITIAL_LEVELS[levelIndex];
 
@@ -51,6 +52,26 @@ export default function BombDisposalPage() {
   
   const { toast } = useToast();
   const executionTimer = useRef<NodeJS.Timeout | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const speak = async (text: string) => {
+    setIsSpeaking(true);
+    try {
+      const { audioUri } = await textToSpeech(text);
+      if (audioRef.current) {
+        audioRef.current.src = audioUri;
+        audioRef.current.play();
+      } else {
+        const audio = new Audio(audioUri);
+        audioRef.current = audio;
+        audio.play();
+      }
+    } catch (error) {
+      console.error('Speech error:', error);
+    } finally {
+      setIsSpeaking(false);
+    }
+  };
 
   const resetRobot = useCallback((clearProgram = true) => {
     setRobot({
@@ -167,13 +188,21 @@ export default function BombDisposalPage() {
     gameSound.clear();
   };
 
-  const handleStartMission = () => {
+  const handleStartMission = async () => {
     if (nameInput.trim()) {
-      setAgentName(nameInput.trim());
+      const name = nameInput.trim();
+      setAgentName(name);
       setShowNameDialog(false);
       gameSound.activate();
+      await speak(`Welcome Agent ${name}`);
     }
   };
+
+  useEffect(() => {
+    if (showNameDialog) {
+      speak("Identify yourself, Agent. We need to calibrate the EOD Unit for your signature.");
+    }
+  }, [showNameDialog]);
 
   useEffect(() => {
     if (!isExecuting || execIndex === null || execIndex >= program.length) {
@@ -225,8 +254,9 @@ export default function BombDisposalPage() {
               <Terminal className="w-5 h-5 text-primary" />
               Incoming Mission
             </DialogTitle>
-            <DialogDescription className="text-muted-foreground">
+            <DialogDescription className="text-muted-foreground flex items-center gap-2">
               Identify yourself, Agent. We need to calibrate the EOD Unit for your signature.
+              {isSpeaking && <Volume2 className="w-4 h-4 text-primary animate-pulse" />}
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center space-x-2 py-4">
