@@ -15,7 +15,7 @@ import { ModulePicker } from '@/components/game/ModulePicker';
 import { ProgramLoop } from '@/components/game/ProgramLoop';
 import { Toaster } from '@/components/ui/toaster';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Cpu, Terminal, ShieldCheck, Bomb } from 'lucide-react';
+import { ShieldAlert, Cpu, Terminal, ShieldCheck, Bomb, RefreshCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function BombDisposalPage() {
@@ -81,11 +81,6 @@ export default function BombDisposalPage() {
         if (robot.status === 'IDLE') {
            setRobot(prev => ({ ...prev, status: 'FAIL' }));
            gameSound.fail();
-           toast({
-             title: "Sequence Halted",
-             description: "Robot finished program without disarming the device.",
-             variant: "destructive"
-           });
         }
       }
       return;
@@ -130,7 +125,7 @@ export default function BombDisposalPage() {
     }, 600);
 
     return () => clearTimeout(timer);
-  }, [isExecuting, execIndex, program, level, toast, robot.status]);
+  }, [isExecuting, execIndex, program, level, robot.status]);
 
   // Handle Finish State
   useEffect(() => {
@@ -145,11 +140,17 @@ export default function BombDisposalPage() {
     } else if (robot.status === 'CRASHED' || robot.status === 'FAIL') {
       setIsExecuting(false);
       setExecIndex(null);
+      gameSound.fail();
       if (robot.status === 'CRASHED') {
-        gameSound.fail();
         toast({
           title: "Critical Failure",
           description: "Robot triggered a hazard or sustained damage.",
+          variant: "destructive"
+        });
+      } else {
+        toast({
+          title: "Sequence Halted",
+          description: "Robot finished program without disarming the device.",
           variant: "destructive"
         });
       }
@@ -218,6 +219,7 @@ export default function BombDisposalPage() {
           <div className="relative group">
             <GridMap level={level} robot={robot} />
             
+            {/* Success Overlay */}
             {robot.status === 'WIN' && (
               <div className="absolute inset-0 bg-green-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center animate-in fade-in zoom-in duration-500 z-50">
                 <div className="bg-card border-2 border-green-500 p-8 rounded-2xl shadow-2xl text-center space-y-4 max-w-sm">
@@ -235,6 +237,30 @@ export default function BombDisposalPage() {
                 </div>
               </div>
             )}
+
+            {/* Failure Overlay */}
+            {(robot.status === 'CRASHED' || robot.status === 'FAIL') && (
+              <div className="absolute inset-0 bg-red-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center animate-in fade-in zoom-in duration-500 z-50">
+                <div className="bg-card border-2 border-red-500 p-8 rounded-2xl shadow-2xl text-center space-y-4 max-w-sm">
+                  <div className="w-16 h-16 bg-red-500/20 rounded-full mx-auto flex items-center justify-center text-red-500">
+                    <ShieldAlert className="w-10 h-10" />
+                  </div>
+                  <h2 className="text-3xl font-black uppercase italic tracking-tighter">Mission Failed</h2>
+                  <p className="text-sm text-muted-foreground font-medium">
+                    {robot.status === 'CRASHED' 
+                      ? "Unit destroyed. Terminal damage sustained." 
+                      : "Sequence incomplete. Objective not neutralized."}
+                  </p>
+                  <button 
+                    onClick={resetRobot}
+                    className="w-full bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 uppercase tracking-widest transition-all shadow-[0_0_20px_rgba(239,68,68,0.4)]"
+                  >
+                    <RefreshCcw className="w-4 h-4" />
+                    Try Again
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="bg-white/5 border border-white/10 rounded-xl p-6">
@@ -245,6 +271,9 @@ export default function BombDisposalPage() {
               <p className="text-red-500 flex gap-4"><span className="opacity-40">09:12:03</span> [SCAN] High-yield explosive detected at [7,0].</p>
               {robot.status === 'CRASHED' && (
                 <p className="text-red-500 flex gap-4"><span className="opacity-40">09:12:04</span> [FATAL] Critical collision. Device integrity compromised.</p>
+              )}
+              {robot.status === 'FAIL' && (
+                <p className="text-red-500 flex gap-4"><span className="opacity-40">09:12:04</span> [WARN] Program terminated. Bomb remains active.</p>
               )}
               {robot.status === 'WIN' && (
                 <p className="text-green-500 flex gap-4"><span className="opacity-40">09:12:05</span> [SUCCESS] Fusing mechanism disabled. Clear to move.</p>
