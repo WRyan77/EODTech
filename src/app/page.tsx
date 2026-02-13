@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -10,7 +11,8 @@ import {
 } from './lib/game-types';
 import { getNextPosition, isOutOfBounds } from './lib/game-utils';
 import { GridMap } from '@/components/game/GridMap';
-import { InstructionEditor } from '@/components/game/InstructionEditor';
+import { ModulePicker } from '@/components/game/ModulePicker';
+import { ProgramLoop } from '@/components/game/ProgramLoop';
 import { Toaster } from '@/components/ui/toaster';
 import { useToast } from '@/hooks/use-toast';
 import { Zap, Cpu, Terminal, ShieldCheck } from 'lucide-react';
@@ -46,7 +48,7 @@ export default function CircuitPuzzlesPage() {
   };
 
   const handleAddCommand = (type: CommandType) => {
-    if (program.length >= 15) {
+    if (program.length >= 20) {
       toast({
         title: "Memory Full",
         description: "Robot's instruction buffer is at capacity.",
@@ -139,7 +141,7 @@ export default function CircuitPuzzlesPage() {
     <div className="min-h-screen bg-background text-foreground flex flex-col font-body">
       {/* Top Header */}
       <header className="border-b border-white/10 bg-card p-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <div className="max-w-[1600px] mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-primary/20 rounded-lg flex items-center justify-center text-primary">
               <Cpu className="w-6 h-6" />
@@ -169,10 +171,18 @@ export default function CircuitPuzzlesPage() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-8 grid md:grid-cols-[1fr,360px] gap-8">
+      {/* Main Content: 3 Column Layout */}
+      <main className="flex-1 max-w-[1600px] w-full mx-auto p-4 md:p-6 grid md:grid-cols-[280px,1fr,320px] gap-6 items-start">
         
-        {/* Left Column: Game World */}
+        {/* Column 1: Module Picker */}
+        <aside className="sticky top-6">
+          <ModulePicker 
+            onAddCommand={handleAddCommand}
+            isExecuting={isExecuting}
+          />
+        </aside>
+
+        {/* Column 2: Simulation */}
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold tracking-tight flex items-center gap-2">
@@ -226,17 +236,19 @@ export default function CircuitPuzzlesPage() {
               {robot.status === 'WIN' && (
                 <p className="text-green-500 flex gap-4"><span className="opacity-40">09:12:05</span> [SUCCESS] Energy surge detected. Core active.</p>
               )}
+              {isExecuting && (
+                <p className="text-white/40 flex gap-4 animate-pulse"><span className="opacity-40">--:--:--</span> [EXEC] Command index {execIndex} running...</p>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Right Column: Instruction Builder */}
-        <aside className="relative">
-          <InstructionEditor 
+        {/* Column 3: Program Loop */}
+        <aside className="sticky top-6 h-[calc(100vh-140px)]">
+          <ProgramLoop 
             program={program}
             execIndex={execIndex}
             isExecuting={isExecuting}
-            onAddCommand={handleAddCommand}
             onRemoveCommand={handleRemoveCommand}
             onClear={() => setProgram([])}
             onRun={handleRun}
@@ -246,8 +258,8 @@ export default function CircuitPuzzlesPage() {
       </main>
 
       <footer className="p-4 border-t border-white/5 bg-black/20">
-        <div className="max-w-7xl mx-auto flex justify-between items-center text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
-          <div>Circuit Puzzles // Sector 01</div>
+        <div className="max-w-[1600px] mx-auto flex justify-between items-center text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
+          <div>Circuit Puzzles // Sector 01 // Wide View Enabled</div>
           <div className="flex gap-4">
             <span>Terminal: Online</span>
             <span>Uptime: 00:04:12</span>
