@@ -54,15 +54,29 @@ export default function BombDisposalPage() {
   const executionTimer = useRef<NodeJS.Timeout | null>(null);
 
   /**
-   * Native Browser TTS (No GenAI)
+   * Native Browser TTS with deeper "Male Robot" settings
    */
   const speak = (text: string) => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
-      window.speechSynthesis.cancel(); // Stop any current speech
+      window.speechSynthesis.cancel();
       
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.9; 
-      utterance.pitch = 1.1; 
+      
+      // Attempt to find a male-sounding voice
+      const voices = window.speechSynthesis.getVoices();
+      const maleVoice = voices.find(v => 
+        v.name.toLowerCase().includes('male') || 
+        v.name.toLowerCase().includes('david') ||
+        v.name.toLowerCase().includes('google uk english male')
+      );
+      
+      if (maleVoice) {
+        utterance.voice = maleVoice;
+      }
+
+      // Robotic settings: Lower pitch, steady rate
+      utterance.rate = 0.85; 
+      utterance.pitch = 0.7; // Deeper tone
       
       utterance.onstart = () => setIsSpeaking(true);
       utterance.onend = () => setIsSpeaking(false);
@@ -193,13 +207,17 @@ export default function BombDisposalPage() {
       setAgentName(name);
       setShowNameDialog(false);
       gameSound.activate();
-      speak(`Welcome Agent ${name}`);
+      speak(`Welcome Agent ${name}. Initiating EOD unit calibration.`);
     }
   };
 
   useEffect(() => {
     if (showNameDialog) {
-      speak("Identify yourself, Agent. We need to calibrate the EOD Unit for your signature.");
+      // Small delay to ensure browser speech engine is ready
+      const timer = setTimeout(() => {
+        speak("Identify yourself, Agent. We need to calibrate the EOD Unit for your signature.");
+      }, 500);
+      return () => clearTimeout(timer);
     }
   }, [showNameDialog]);
 
