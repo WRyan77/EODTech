@@ -1,33 +1,36 @@
 "use client"
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   INITIAL_LEVELS, 
   RobotState, 
   CommandType, 
   GameLevel,
-  INITIAL_LEVELS as levels
 } from './lib/game-types';
-import { getNextPosition, isOutOfBounds } from './lib/game-utils';
+import { getNextPosition, isOutOfBounds, isPathSafe } from './lib/game-utils';
 import { gameSound } from './lib/sound-utils';
 import { GridMap } from '@/components/game/GridMap';
 import { ModulePicker } from '@/components/game/ModulePicker';
 import { ProgramLoop } from '@/components/game/ProgramLoop';
 import { Toaster } from '@/components/ui/toaster';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Cpu, Terminal, ShieldCheck, Bomb, RefreshCcw } from 'lucide-react';
+import { ShieldAlert, Cpu, Terminal, ShieldCheck, Bomb, RefreshCcw, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function BombDisposalPage() {
-  const [level, setLevel] = useState<GameLevel>(levels[0]);
+  const [levelIndex, setLevelIndex] = useState(0);
+  const level = INITIAL_LEVELS[levelIndex];
+
   const [robot, setRobot] = useState<RobotState>({
-    pos: levels[0].startPos,
-    dir: levels[0].startDir,
+    pos: level.startPos,
+    dir: level.startDir,
     status: 'IDLE'
   });
+  
   const [program, setProgram] = useState<CommandType[]>([]);
   const [execIndex, setExecIndex] = useState<number | null>(null);
   const [isExecuting, setIsExecuting] = useState(false);
+  const [repeatCounter, setRepeatCounter] = useState(0);
   
   const { toast } = useToast();
 
@@ -37,24 +40,35 @@ export default function BombDisposalPage() {
       dir: level.startDir,
       status: 'IDLE'
     });
-    setProgram([]); // Clear the main loop on reset/retry
+    setProgram([]);
+    setExecIndex(null);
+    setIsExecuting(false);
+    setRepeatCounter(0);
+    gameSound.click();
+  }, [level]);
+
+  const handleNextLevel = () => {
+    const nextIdx = (levelIndex + 1) % INITIAL_LEVELS.length;
+    setLevelIndex(nextIdx);
+    setProgram([]);
     setExecIndex(null);
     setIsExecuting(false);
     gameSound.click();
-  }, [level]);
+  };
 
   const handleRun = () => {
     if (program.length === 0) return;
     setIsExecuting(true);
     setExecIndex(0);
+    setRepeatCounter(0);
     gameSound.click();
   };
 
   const handleAddCommand = (type: CommandType) => {
-    if (program.length >= 20) {
+    if (program.length >= level.maxOps) {
       toast({
         title: "Memory Full",
-        description: "Robot's instruction buffer is at capacity.",
+        description: `This level only allows ${level.maxOps} instructions. Use Repeat blocks!`,
         variant: "destructive"
       });
       gameSound.fail();
@@ -74,7 +88,7 @@ export default function BombDisposalPage() {
     gameSound.clear();
   };
 
-  // Execution Loop
+  // Execution Logic
   useEffect(() => {
     if (!isExecuting || execIndex === null || execIndex >= program.length) {
       if (isExecuting && execIndex === program.length) {
@@ -93,7 +107,26 @@ export default function BombDisposalPage() {
         let nextPos = prev.pos;
         let nextDir = prev.dir;
         let nextStatus = prev.status;
+        let skipNext = false;
 
+        // Modifiers
+        if (command === 'REPEAT_2') {
+          if (repeatCounter === 0) {
+            // First time seeing repeat, don't move robot, just setup counter
+            setRepeatCounter(2);
+            return prev;
+          }
+        }
+
+        if (command === 'IF_SAFE') {
+          if (!isPathSafe(prev.pos, prev.dir, level)) {
+            // Path blocked, skip the next block
+            skipNext = true;
+          }
+          return prev;
+        }
+
+        // Standard Actions
         if (command === 'MOVE_FORWARD') {
           gameSound.move();
           nextPos = getNextPosition(prev.pos, prev.dir);
@@ -122,11 +155,33 @@ export default function BombDisposalPage() {
         return { pos: nextPos, dir: nextDir, status: nextStatus };
       });
 
-      setExecIndex(execIndex + 1);
+      // Update Index Logic
+      if (command === 'REPEAT_2') {
+        setExecIndex(execIndex + 1);
+      } else if (command === 'IF_SAFE') {
+        setExecIndex(execIndex + 1);
+      } else {
+        if (repeatCounter > 1) {
+          // Stay on current block to repeat it
+          setRepeatCounter(prev => prev - 1);
+        } else {
+          setExecIndex(execIndex + 1);
+          setRepeatCounter(0);
+        }
+      }
     }, 600);
 
     return () => clearTimeout(timer);
-  }, [isExecuting, execIndex, program, level, robot.status]);
+  }, [isExecuting, execIndex, program, level, robot.status, repeatCounter]);
+
+  // Sync Level State
+  useEffect(() => {
+    setRobot({
+      pos: level.startPos,
+      dir: level.startDir,
+      status: 'IDLE'
+    });
+  }, [levelIndex, level]);
 
   // Handle Finish State
   useEffect(() => {
@@ -155,24 +210,20 @@ export default function BombDisposalPage() {
             </div>
             <div>
               <h1 className="text-xl font-bold tracking-tight uppercase">EOD Unit Control</h1>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Explosive Ordnance Disposal v4.1</p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Level {level.id}: {level.name}</p>
             </div>
           </div>
 
           <div className="flex gap-6 items-center">
              <div className="hidden md:flex gap-4">
                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-tighter text-muted-foreground">
-                 <Terminal className="w-4 h-4" />
-                 Sector 01: High Alert
-               </div>
-               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-tighter text-muted-foreground">
-                 <ShieldCheck className="w-4 h-4" />
-                 Safe Link Established
+                 <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                 Training Progress: {Math.round(((levelIndex + 1) / INITIAL_LEVELS.length) * 100)}%
                </div>
              </div>
              <div className="px-3 py-1 bg-red-500/10 border border-red-500/20 rounded-full flex items-center gap-2">
                <ShieldAlert className="w-3 h-3 text-red-500 fill-red-500" />
-               <span className="text-[10px] font-bold text-red-500 uppercase">Threat Detected</span>
+               <span className="text-[10px] font-bold text-red-500 uppercase">Mission Active</span>
              </div>
           </div>
         </div>
@@ -183,24 +234,28 @@ export default function BombDisposalPage() {
           <ModulePicker 
             onAddCommand={handleAddCommand}
             isExecuting={isExecuting}
+            availableCommands={level.availableCommands}
           />
         </aside>
 
         <div className="flex flex-col gap-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold tracking-tight flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-              EOD Mission Interface
-            </h2>
-            <div className="flex gap-2">
+          <div className="flex items-center justify-between bg-white/5 p-4 rounded-xl border border-white/10">
+            <div>
+              <h2 className="text-sm font-bold tracking-tight flex items-center gap-2 uppercase">
+                <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                Current Mission
+              </h2>
+              <p className="text-xs text-muted-foreground mt-1 font-medium">{level.description}</p>
+            </div>
+            <div className="text-right">
+              <div className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest mb-1">Unit Status</div>
               <div className={cn(
-                "w-3 h-3 rounded-full",
-                robot.status === 'WIN' ? "bg-green-500 shadow-[0_0_8px_green]" : 
-                robot.status === 'CRASHED' || robot.status === 'FAIL' ? "bg-red-500 shadow-[0_0_8px_red]" : "bg-primary animate-pulse shadow-[0_0_8px_hsl(var(--primary))]"
-              )} />
-              <span className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">
-                Unit Status: {robot.status}
-              </span>
+                "text-xs font-black uppercase px-2 py-1 rounded border",
+                robot.status === 'WIN' ? "text-green-500 border-green-500/20 bg-green-500/10" : 
+                robot.status === 'CRASHED' || robot.status === 'FAIL' ? "text-red-500 border-red-500/20 bg-red-500/10" : "text-primary border-primary/20 bg-primary/10"
+              )}>
+                {robot.status}
+              </div>
             </div>
           </div>
           
@@ -214,13 +269,13 @@ export default function BombDisposalPage() {
                   <div className="w-16 h-16 bg-green-500/20 rounded-full mx-auto flex items-center justify-center text-green-500">
                     <ShieldCheck className="w-10 h-10 fill-current" />
                   </div>
-                  <h2 className="text-3xl font-black uppercase italic tracking-tighter">Bomb Defused</h2>
+                  <h2 className="text-3xl font-black uppercase italic tracking-tighter">Mission Success</h2>
                   <p className="text-sm text-muted-foreground font-medium">Precision disarm successful. Sector neutralized.</p>
                   <button 
-                    onClick={resetRobot}
+                    onClick={handleNextLevel}
                     className="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 rounded-lg uppercase tracking-widest transition-all"
                   >
-                    Proceed to Next Threat
+                    Next Training Mission
                   </button>
                 </div>
               </div>
@@ -254,20 +309,18 @@ export default function BombDisposalPage() {
           <div className="bg-white/5 border border-white/10 rounded-xl p-6">
             <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">Mission Log</h3>
             <div className="space-y-2 font-code text-[11px] leading-relaxed">
-              <p className="text-primary flex gap-4"><span className="opacity-40">09:12:01</span> [INFO] Initializing EOD drone sequence...</p>
-              <p className="text-white/60 flex gap-4"><span className="opacity-40">09:12:02</span> [OK] Proximity sensors calibrated.</p>
-              <p className="text-red-500 flex gap-4"><span className="opacity-40">09:12:03</span> [SCAN] High-yield explosive detected at [7,0].</p>
+              <p className="text-primary flex gap-4"><span className="opacity-40">09:12:01</span> [INFO] Level {level.id} Initialized...</p>
+              <p className="text-white/60 flex gap-4"><span className="opacity-40">09:12:02</span> [OK] Max Ops for this sector: {level.maxOps}</p>
               {robot.status === 'CRASHED' && (
                 <p className="text-red-500 flex gap-4"><span className="opacity-40">09:12:04</span> [FATAL] Critical collision. Device integrity compromised.</p>
-              )}
-              {robot.status === 'FAIL' && (
-                <p className="text-red-500 flex gap-4"><span className="opacity-40">09:12:04</span> [WARN] Program terminated. Bomb remains active.</p>
               )}
               {robot.status === 'WIN' && (
                 <p className="text-green-500 flex gap-4"><span className="opacity-40">09:12:05</span> [SUCCESS] Fusing mechanism disabled. Clear to move.</p>
               )}
               {isExecuting && (
-                <p className="text-white/40 flex gap-4 animate-pulse"><span className="opacity-40">--:--:--</span> [EXEC] Command index {execIndex} processing...</p>
+                <p className="text-white/40 flex gap-4 animate-pulse">
+                  <span className="opacity-40">--:--:--</span> [EXEC] Step {execIndex + 1} processing {repeatCounter > 0 ? `(Repeat ${repeatCounter})` : ''}...
+                </p>
               )}
             </div>
           </div>
@@ -282,16 +335,17 @@ export default function BombDisposalPage() {
             onClear={handleClear}
             onRun={handleRun}
             onReset={resetRobot}
+            maxOps={level.maxOps}
           />
         </aside>
       </main>
 
       <footer className="p-4 border-t border-white/5 bg-black/20">
         <div className="max-w-[1600px] mx-auto flex justify-between items-center text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
-          <div>EOD Unit // Mission Control // Sector 01</div>
+          <div>EOD Unit // Mission Control // Sector {level.id}</div>
           <div className="flex gap-4">
             <span>Uplink: Synchronized</span>
-            <span>Mission Time: 00:04:12</span>
+            <span>Target: {level.name}</span>
           </div>
         </div>
       </footer>

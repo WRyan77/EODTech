@@ -7,13 +7,13 @@ import { InstructionBlock } from './InstructionBlock';
 interface ModulePickerProps {
   onAddCommand: (type: CommandType) => void;
   isExecuting: boolean;
+  availableCommands: CommandType[];
 }
-
-const AVAILABLE_COMMANDS: CommandType[] = ['MOVE_FORWARD', 'TURN_LEFT', 'TURN_RIGHT', 'DISARM'];
 
 export const ModulePicker: React.FC<ModulePickerProps> = ({
   onAddCommand,
   isExecuting,
+  availableCommands,
 }) => {
   return (
     <div className="flex flex-col gap-4">
@@ -23,7 +23,7 @@ export const ModulePicker: React.FC<ModulePickerProps> = ({
           <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">EOD Modules</h3>
         </div>
         <div className="flex flex-col gap-3">
-          {AVAILABLE_COMMANDS.map((type) => (
+          {availableCommands.map((type) => (
             <div 
               key={type} 
               onClick={() => !isExecuting && onAddCommand(type)}
@@ -44,7 +44,7 @@ export const ModulePicker: React.FC<ModulePickerProps> = ({
           </div>
           <div className="p-3 bg-white/5 rounded-lg border border-white/5">
             <p className="text-[10px] text-muted-foreground leading-relaxed">
-              Queue instructions to navigate the drone. Use the "Disarm Bomb" module only when positioned directly over the device.
+              New modules are unlocked as you progress. Use logical loops and sensors to save unit memory.
             </p>
           </div>
         </div>

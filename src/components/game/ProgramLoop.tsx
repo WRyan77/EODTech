@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react';
@@ -7,6 +6,7 @@ import { InstructionBlock } from './InstructionBlock';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Play, RotateCcw, Trash2, Binary } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface ProgramLoopProps {
   program: CommandType[];
@@ -16,6 +16,7 @@ interface ProgramLoopProps {
   onClear: () => void;
   onRun: () => void;
   onReset: () => void;
+  maxOps: number;
 }
 
 export const ProgramLoop: React.FC<ProgramLoopProps> = ({
@@ -26,6 +27,7 @@ export const ProgramLoop: React.FC<ProgramLoopProps> = ({
   onClear,
   onRun,
   onReset,
+  maxOps,
 }) => {
   return (
     <div className="flex flex-col h-full bg-card border border-white/10 rounded-xl overflow-hidden shadow-xl">
@@ -68,8 +70,13 @@ export const ProgramLoop: React.FC<ProgramLoopProps> = ({
 
       <div className="p-4 bg-white/5 border-t border-white/10 flex flex-col gap-2">
         <div className="flex items-center justify-between px-1 mb-2">
-          <span className="text-[10px] font-bold text-muted-foreground uppercase">Ops Count:</span>
-          <span className="text-[10px] font-mono font-bold">{program.length}/20</span>
+          <span className="text-[10px] font-bold text-muted-foreground uppercase">Memory Used:</span>
+          <span className={cn(
+            "text-[10px] font-mono font-bold",
+            program.length >= maxOps ? "text-red-500" : "text-primary"
+          )}>
+            {program.length}/{maxOps}
+          </span>
         </div>
         
         {isExecuting ? (
