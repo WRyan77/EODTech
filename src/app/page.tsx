@@ -15,7 +15,7 @@ import { ModulePicker } from '@/components/game/ModulePicker';
 import { ProgramLoop } from '@/components/game/ProgramLoop';
 import { Toaster } from '@/components/ui/toaster';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Bomb, Star, Settings, User, Terminal, Volume2, Play } from 'lucide-react';
+import { ShieldAlert, Bomb, User, Terminal, Volume2, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Dialog,
@@ -30,7 +30,6 @@ import { Input } from '@/components/ui/input';
 
 export default function BombDisposalPage() {
   const [levelIndex, setLevelIndex] = useState(0);
-  const [isDebugEnabled] = useState(true);
   const [agentName, setAgentName] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState('');
   const [showNameDialog, setShowNameDialog] = useState(true);
@@ -325,33 +324,12 @@ export default function BombDisposalPage() {
           </div>
 
           <div className="flex gap-4 items-center">
-             <div className="hidden lg:flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-1.5 rounded-full">
+             <div className="flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-1.5 rounded-full">
                <User className="w-3 h-3 text-primary" />
                <span className="text-[10px] font-bold uppercase tracking-tighter text-muted-foreground">Agent:</span>
                <span className="text-[10px] font-bold uppercase tracking-tighter text-primary">{agentName || 'Initializing...'}</span>
                {isSpeaking && <Volume2 className="w-3 h-3 text-primary animate-pulse ml-1" />}
              </div>
-
-             {isDebugEnabled && (
-               <div className="flex items-center gap-2 bg-yellow-500/10 border border-yellow-500/20 px-3 py-1.5 rounded-full">
-                 <Settings className="w-3 h-3 text-yellow-500" />
-                 <span className="text-[10px] font-bold text-yellow-500 uppercase tracking-tighter">Debug Jump:</span>
-                 <select 
-                   value={levelIndex}
-                   onChange={(e) => {
-                     setLevelIndex(parseInt(e.target.value));
-                     setShowStartOverlay(true);
-                   }}
-                   className="bg-transparent text-[10px] font-bold text-yellow-500 uppercase outline-none cursor-pointer border-none"
-                 >
-                   {INITIAL_LEVELS.map((lvl, idx) => (
-                     <option key={lvl.id} value={idx} className="bg-card text-foreground">
-                       LVL {lvl.id} - {lvl.name}
-                     </option>
-                   ))}
-                 </select>
-               </div>
-             )}
              
              <div className="px-3 py-1.5 bg-red-500/10 border border-red-500/20 rounded-full flex items-center gap-2">
                <ShieldAlert className="w-3 h-3 text-red-500 fill-red-500" />
