@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -10,6 +9,7 @@ import {
   INITIAL_LEVELS as levels
 } from './lib/game-types';
 import { getNextPosition, isOutOfBounds } from './lib/game-utils';
+import { gameSound } from './lib/sound-utils';
 import { GridMap } from '@/components/game/GridMap';
 import { ModulePicker } from '@/components/game/ModulePicker';
 import { ProgramLoop } from '@/components/game/ProgramLoop';
@@ -39,12 +39,14 @@ export default function CircuitPuzzlesPage() {
     });
     setExecIndex(null);
     setIsExecuting(false);
+    gameSound.click();
   }, [level]);
 
   const handleRun = () => {
     if (program.length === 0) return;
     setIsExecuting(true);
     setExecIndex(0);
+    gameSound.click();
   };
 
   const handleAddCommand = (type: CommandType) => {
@@ -54,13 +56,21 @@ export default function CircuitPuzzlesPage() {
         description: "Robot's instruction buffer is at capacity.",
         variant: "destructive"
       });
+      gameSound.fail();
       return;
     }
     setProgram([...program, type]);
+    gameSound.add();
   };
 
   const handleRemoveCommand = (index: number) => {
     setProgram(program.filter((_, i) => i !== index));
+    gameSound.remove();
+  };
+
+  const handleClear = () => {
+    setProgram([]);
+    gameSound.clear();
   };
 
   // Execution Loop
@@ -70,6 +80,7 @@ export default function CircuitPuzzlesPage() {
         setIsExecuting(false);
         if (robot.status === 'IDLE') {
            setRobot(prev => ({ ...prev, status: 'FAIL' }));
+           gameSound.fail();
            toast({
              title: "Sequence Halted",
              description: "Robot finished program without activating core.",
@@ -88,6 +99,7 @@ export default function CircuitPuzzlesPage() {
         let nextStatus = prev.status;
 
         if (command === 'MOVE_FORWARD') {
+          gameSound.move();
           nextPos = getNextPosition(prev.pos, prev.dir);
           if (isOutOfBounds(nextPos)) {
             nextStatus = 'CRASHED';
@@ -96,10 +108,13 @@ export default function CircuitPuzzlesPage() {
             if (tile === 'HAZARD') nextStatus = 'CRASHED';
           }
         } else if (command === 'TURN_LEFT') {
+          gameSound.turn();
           nextDir = ((prev.dir + 3) % 4) as any;
         } else if (command === 'TURN_RIGHT') {
+          gameSound.turn();
           nextDir = ((prev.dir + 1) % 4) as any;
         } else if (command === 'ACTIVATE') {
+          gameSound.activate();
           const tile = level.grid[prev.pos.y][prev.pos.x];
           if (tile === 'GOAL') {
             nextStatus = 'WIN';
@@ -122,24 +137,27 @@ export default function CircuitPuzzlesPage() {
     if (robot.status === 'WIN') {
       setIsExecuting(false);
       setExecIndex(null);
+      gameSound.win();
       toast({
         title: "Power Restored!",
         description: "Neural core online. Level completed.",
       });
-    } else if (robot.status === 'CRASHED') {
+    } else if (robot.status === 'CRASHED' || robot.status === 'FAIL') {
       setIsExecuting(false);
       setExecIndex(null);
-      toast({
-        title: "Critical Error",
-        description: "Robot sustained structural damage.",
-        variant: "destructive"
-      });
+      if (robot.status === 'CRASHED') {
+        gameSound.fail();
+        toast({
+          title: "Critical Error",
+          description: "Robot sustained structural damage.",
+          variant: "destructive"
+        });
+      }
     }
   }, [robot.status, toast]);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-body">
-      {/* Top Header */}
       <header className="border-b border-white/10 bg-card p-4">
         <div className="max-w-[1600px] mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -171,10 +189,7 @@ export default function CircuitPuzzlesPage() {
         </div>
       </header>
 
-      {/* Main Content: 3 Column Layout */}
       <main className="flex-1 max-w-[1600px] w-full mx-auto p-4 md:p-6 grid md:grid-cols-[280px,1fr,320px] gap-6 items-start">
-        
-        {/* Column 1: Module Picker */}
         <aside className="sticky top-6">
           <ModulePicker 
             onAddCommand={handleAddCommand}
@@ -182,7 +197,6 @@ export default function CircuitPuzzlesPage() {
           />
         </aside>
 
-        {/* Column 2: Simulation */}
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold tracking-tight flex items-center gap-2">
@@ -204,7 +218,6 @@ export default function CircuitPuzzlesPage() {
           <div className="relative group">
             <GridMap level={level} robot={robot} />
             
-            {/* Overlay for Win */}
             {robot.status === 'WIN' && (
               <div className="absolute inset-0 bg-secondary/20 backdrop-blur-sm rounded-xl flex items-center justify-center animate-in fade-in zoom-in duration-500 z-50">
                 <div className="bg-card border-2 border-secondary p-8 rounded-2xl shadow-2xl text-center space-y-4 max-w-sm">
@@ -243,14 +256,13 @@ export default function CircuitPuzzlesPage() {
           </div>
         </div>
 
-        {/* Column 3: Program Loop */}
         <aside className="sticky top-6 h-[calc(100vh-140px)]">
           <ProgramLoop 
             program={program}
             execIndex={execIndex}
             isExecuting={isExecuting}
             onRemoveCommand={handleRemoveCommand}
-            onClear={() => setProgram([])}
+            onClear={handleClear}
             onRun={handleRun}
             onReset={resetRobot}
           />
