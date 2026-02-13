@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react';
@@ -55,14 +54,20 @@ export const ProgramLoop: React.FC<ProgramLoopProps> = ({
         <div className="p-4 flex flex-col gap-2">
           {program.map((cmd, idx) => {
             // A block is "Linked" if the previous block was a Repeat
-            const isLinked = idx > 0 && program[idx-1] === 'REPEAT_2';
+            const isLinked = idx > 0 && program[idx-1] === 'REPEAT_3';
+            
+            // Highlight logic:
+            // 1. Standard active: current execIndex points here
+            // 2. Dual highlight: if this is a Repeat block AND it's currently running its linked action
+            const isBlockActive = execIndex === idx;
+            const isRepeatActive = isExecuting && repeatCounter > 0 && program[idx] === 'REPEAT_3' && execIndex === idx + 1;
             
             return (
               <InstructionBlock 
                 key={`${cmd}-${idx}`}
                 type={cmd}
-                isActive={execIndex === idx}
-                isCompleted={execIndex !== null && idx < execIndex}
+                isActive={isBlockActive || isRepeatActive}
+                isCompleted={execIndex !== null && idx < execIndex && !isRepeatActive}
                 isLinked={isLinked}
                 onRemove={!isExecuting ? () => onRemoveCommand(idx) : undefined}
               />

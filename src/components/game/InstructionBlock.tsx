@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react';
@@ -20,7 +19,7 @@ const COMMAND_DETAILS = {
   TURN_LEFT: { label: 'Turn Left', icon: RotateCcw, color: 'bg-accent' },
   TURN_RIGHT: { label: 'Turn Right', icon: RotateCw, color: 'bg-accent' },
   DISARM: { label: 'Disarm Bomb', icon: Bomb, color: 'bg-red-600' },
-  REPEAT_2: { label: 'Repeat 2x', icon: Repeat, color: 'bg-yellow-600' },
+  REPEAT_3: { label: 'Repeat 3x', icon: Repeat, color: 'bg-yellow-600' },
   IF_SAFE: { label: 'If Path Clear', icon: Eye, color: 'bg-cyan-600' },
 };
 

@@ -107,9 +107,9 @@ export default function BombDisposalPage() {
       const command = program[execIndex];
 
       // Logic Control Blocks
-      if (command === 'REPEAT_2') {
-        // Prime the loop to run the NEXT block twice
-        setRepeatCounter(2);
+      if (command === 'REPEAT_3') {
+        // Prime the loop to run the NEXT block 3 times
+        setRepeatCounter(3);
         setExecIndex(execIndex + 1);
         return;
       }
@@ -308,7 +308,7 @@ export default function BombDisposalPage() {
               )}
               {isExecuting && execIndex !== null && (
                 <p className="text-white/40 flex gap-4 animate-pulse">
-                  <span className="opacity-40">--:--:--</span> [EXEC] Step {execIndex + 1} processing {repeatCounter > 0 ? `(Repeat ${repeatCounter})` : ''}...
+                  <span className="opacity-40">--:--:--</span> [EXEC] Step {execIndex + 1} processing {repeatCounter > 0 ? `(Repeat Remaining: ${repeatCounter})` : ''}...
                 </p>
               )}
             </div>

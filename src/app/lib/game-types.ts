@@ -2,7 +2,7 @@ export type TileType = 'SAFE' | 'HAZARD' | 'START' | 'GOAL';
 
 export type Direction = 0 | 1 | 2 | 3; // 0: Up, 1: Right, 2: Down, 3: Left
 
-export type CommandType = 'MOVE_FORWARD' | 'TURN_LEFT' | 'TURN_RIGHT' | 'DISARM' | 'REPEAT_2' | 'IF_SAFE';
+export type CommandType = 'MOVE_FORWARD' | 'TURN_LEFT' | 'TURN_RIGHT' | 'DISARM' | 'REPEAT_3' | 'IF_SAFE';
 
 export interface Position {
   x: number;
@@ -87,20 +87,20 @@ export const INITIAL_LEVELS: GameLevel[] = [
   },
   {
     id: 4,
-    name: "Repeat After Me",
-    description: "The bomb is at distance 4! Use 'Repeat 2x' twice to reach it in 5 operations.",
+    name: "Triple Step",
+    description: "The bomb is 3 spaces away! Use 'Repeat 3x' once to reach it in exactly 3 operations.",
     startPos: { x: 0, y: 5 },
     startDir: 1,
-    goalPos: { x: 4, y: 5 },
-    maxOps: 5, 
-    availableCommands: ['MOVE_FORWARD', 'REPEAT_2', 'DISARM'],
+    goalPos: { x: 3, y: 5 },
+    maxOps: 3, 
+    availableCommands: ['MOVE_FORWARD', 'REPEAT_3', 'DISARM'],
     grid: [
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
-      ['START', 'SAFE', 'SAFE', 'SAFE', 'GOAL', 'SAFE', 'SAFE', 'SAFE'],
+      ['START', 'SAFE', 'SAFE', 'GOAL', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
     ]
   },
   {
