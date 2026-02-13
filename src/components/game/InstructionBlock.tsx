@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { CommandType } from '@/app/lib/game-types';
-import { ArrowUp, RotateCcw, RotateCw, Bomb, X, Repeat, Eye, Link } from 'lucide-react';
+import { ArrowUp, RotateCcw, RotateCw, Bomb, X, Repeat, Link, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface InstructionBlockProps {
@@ -10,6 +10,7 @@ interface InstructionBlockProps {
   isActive?: boolean;
   isCompleted?: boolean;
   isLinked?: boolean;
+  isCrashed?: boolean;
   onRemove?: () => void;
   variant?: 'EDITOR' | 'PICKER';
 }
@@ -20,7 +21,6 @@ const COMMAND_DETAILS = {
   TURN_RIGHT: { label: 'Turn Right', icon: RotateCw, color: 'bg-accent' },
   DISARM: { label: 'Disarm Bomb', icon: Bomb, color: 'bg-red-600' },
   REPEAT_3: { label: 'Repeat 3x', icon: Repeat, color: 'bg-yellow-600' },
-  IF_SAFE: { label: 'Scan Ahead', icon: Eye, color: 'bg-cyan-600' },
 };
 
 export const InstructionBlock: React.FC<InstructionBlockProps> = ({ 
@@ -28,6 +28,7 @@ export const InstructionBlock: React.FC<InstructionBlockProps> = ({
   isActive, 
   isCompleted, 
   isLinked,
+  isCrashed,
   onRemove,
   variant = 'EDITOR'
 }) => {
@@ -37,10 +38,10 @@ export const InstructionBlock: React.FC<InstructionBlockProps> = ({
     <div 
       className={cn(
         "group relative flex items-center gap-3 p-3 rounded-lg border border-white/10 transition-all cursor-pointer select-none",
-        color,
+        isCrashed ? "bg-red-500 animate-pulse border-white" : color,
         "text-white font-medium shadow-lg",
-        isActive && "ring-2 ring-white scale-105 z-10",
-        isCompleted && "opacity-40 grayscale",
+        isActive && !isCrashed && "ring-2 ring-white scale-105 z-10",
+        isCompleted && !isActive && "opacity-40 grayscale",
         isLinked && "border-l-4 border-l-yellow-400 ml-2 shadow-[0_0_10px_rgba(250,204,21,0.3)]",
         variant === 'PICKER' && "hover:scale-105 active:scale-95"
       )}
@@ -48,6 +49,12 @@ export const InstructionBlock: React.FC<InstructionBlockProps> = ({
       {isLinked && (
         <div className="absolute -left-6 top-1/2 -translate-y-1/2 text-yellow-400 animate-pulse">
           <Link className="w-4 h-4" />
+        </div>
+      )}
+
+      {isCrashed && (
+        <div className="absolute -right-2 -top-2 bg-white text-red-500 rounded-full p-1 shadow-lg ring-2 ring-red-500 z-20">
+          <AlertTriangle className="w-4 h-4" />
         </div>
       )}
 

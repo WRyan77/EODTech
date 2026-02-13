@@ -2,7 +2,7 @@ export type TileType = 'SAFE' | 'HAZARD' | 'START' | 'GOAL';
 
 export type Direction = 0 | 1 | 2 | 3; // 0: Up, 1: Right, 2: Down, 3: Left
 
-export type CommandType = 'MOVE_FORWARD' | 'TURN_LEFT' | 'TURN_RIGHT' | 'DISARM' | 'REPEAT_3' | 'IF_SAFE';
+export type CommandType = 'MOVE_FORWARD' | 'TURN_LEFT' | 'TURN_RIGHT' | 'DISARM' | 'REPEAT_3';
 
 export interface Position {
   x: number;
@@ -52,12 +52,12 @@ export const INITIAL_LEVELS: GameLevel[] = [
   {
     id: 2,
     name: "The Corner",
-    description: "You'll need to turn to reach this one.",
+    description: "You'll need to turn to reach this one. Left or Right?",
     startPos: { x: 1, y: 4 },
     startDir: 0,
     goalPos: { x: 3, y: 1 },
     maxOps: 8,
-    availableCommands: ['MOVE_FORWARD', 'TURN_RIGHT', 'DISARM'],
+    availableCommands: ['MOVE_FORWARD', 'TURN_RIGHT', 'TURN_LEFT', 'DISARM'],
     grid: [
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
       ['SAFE', 'SAFE', 'SAFE', 'GOAL', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
@@ -70,7 +70,7 @@ export const INITIAL_LEVELS: GameLevel[] = [
   {
     id: 3,
     name: "Danger Zone",
-    description: "Watch out for the red hazard zones!",
+    description: "Watch out for the red hazard zones! Plan your path carefully.",
     startPos: { x: 0, y: 5 },
     startDir: 0,
     goalPos: { x: 2, y: 0 },
@@ -87,8 +87,8 @@ export const INITIAL_LEVELS: GameLevel[] = [
   },
   {
     id: 4,
-    name: "Triple Step",
-    description: "The bomb is 3 spaces away! Use 'Repeat 3x' once to reach it in exactly 2 operations.",
+    name: "Triple Loop",
+    description: "The bomb is far away! Use 'Repeat 3x' once to move 3 times with just 1 block.",
     startPos: { x: 0, y: 5 },
     startDir: 1,
     goalPos: { x: 3, y: 5 },
@@ -105,20 +105,20 @@ export const INITIAL_LEVELS: GameLevel[] = [
   },
   {
     id: 5,
-    name: "Smart Scanning",
-    description: "Place 'If Path Clear' before a Move. If it sees a hazard, it will skip that Move!",
-    startPos: { x: 0, y: 3 },
-    startDir: 1,
-    goalPos: { x: 4, y: 3 },
-    maxOps: 8,
-    availableCommands: ['MOVE_FORWARD', 'IF_SAFE', 'TURN_LEFT', 'TURN_RIGHT', 'DISARM'],
+    name: "The Final Challenge",
+    description: "Navigate the maze. Use Loops and Turns together to clear the sector!",
+    startPos: { x: 0, y: 5 },
+    startDir: 0,
+    goalPos: { x: 6, y: 1 },
+    maxOps: 12,
+    availableCommands: ['MOVE_FORWARD', 'REPEAT_3', 'TURN_LEFT', 'TURN_RIGHT', 'DISARM'],
     grid: [
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
-      ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
-      ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
-      ['START', 'SAFE', 'HAZARD', 'SAFE', 'GOAL', 'SAFE', 'SAFE', 'SAFE'],
-      ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
-      ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
+      ['SAFE', 'HAZARD', 'HAZARD', 'HAZARD', 'SAFE', 'SAFE', 'GOAL', 'SAFE'],
+      ['SAFE', 'SAFE', 'SAFE', 'HAZARD', 'SAFE', 'HAZARD', 'HAZARD', 'SAFE'],
+      ['HAZARD', 'HAZARD', 'SAFE', 'HAZARD', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
+      ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'HAZARD', 'HAZARD', 'HAZARD', 'SAFE'],
+      ['START', 'HAZARD', 'HAZARD', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
     ]
   }
 ];
