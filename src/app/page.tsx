@@ -14,11 +14,12 @@ import { ModulePicker } from '@/components/game/ModulePicker';
 import { ProgramLoop } from '@/components/game/ProgramLoop';
 import { Toaster } from '@/components/ui/toaster';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Bomb, RefreshCcw, Star } from 'lucide-react';
+import { ShieldAlert, Bomb, RefreshCcw, Star, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function BombDisposalPage() {
   const [levelIndex, setLevelIndex] = useState(0);
+  const [isDebugEnabled] = useState(true); // Toggle for development
   const level = INITIAL_LEVELS[levelIndex];
 
   const [robot, setRobot] = useState<RobotState>({
@@ -180,6 +181,7 @@ export default function BombDisposalPage() {
       dir: level.startDir,
       status: 'IDLE'
     });
+    setProgram([]); // Clear program on level change as per requirement
     setExecIndex(null);
     setIsExecuting(false);
     setRepeatCounter(0);
@@ -212,14 +214,32 @@ export default function BombDisposalPage() {
             </div>
           </div>
 
-          <div className="flex gap-6 items-center">
+          <div className="flex gap-4 items-center">
+             {isDebugEnabled && (
+               <div className="flex items-center gap-2 bg-yellow-500/10 border border-yellow-500/20 px-3 py-1.5 rounded-full">
+                 <Settings className="w-3 h-3 text-yellow-500" />
+                 <span className="text-[10px] font-bold text-yellow-500 uppercase tracking-tighter">Debug Jump:</span>
+                 <select 
+                   value={levelIndex}
+                   onChange={(e) => setLevelIndex(parseInt(e.target.value))}
+                   className="bg-transparent text-[10px] font-bold text-yellow-500 uppercase outline-none cursor-pointer border-none"
+                 >
+                   {INITIAL_LEVELS.map((lvl, idx) => (
+                     <option key={lvl.id} value={idx} className="bg-card text-foreground">
+                       LVL {lvl.id} - {lvl.name}
+                     </option>
+                   ))}
+                 </select>
+               </div>
+             )}
+             
              <div className="hidden md:flex gap-4">
                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-tighter text-muted-foreground">
                  <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
                  Training Progress: {Math.round(((levelIndex + 1) / INITIAL_LEVELS.length) * 100)}%
                </div>
              </div>
-             <div className="px-3 py-1 bg-red-500/10 border border-red-500/20 rounded-full flex items-center gap-2">
+             <div className="px-3 py-1.5 bg-red-500/10 border border-red-500/20 rounded-full flex items-center gap-2">
                <ShieldAlert className="w-3 h-3 text-red-500 fill-red-500" />
                <span className="text-[10px] font-bold text-red-500 uppercase">Mission Active</span>
              </div>
