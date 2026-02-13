@@ -15,7 +15,7 @@ import { ModulePicker } from '@/components/game/ModulePicker';
 import { ProgramLoop } from '@/components/game/ProgramLoop';
 import { Toaster } from '@/components/ui/toaster';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Bomb, User, Terminal, Volume2, Play } from 'lucide-react';
+import { ShieldAlert, Bomb, User, Terminal, Volume2, Play, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Dialog,
@@ -33,6 +33,7 @@ export default function BombDisposalPage() {
   const [agentName, setAgentName] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState('');
   const [showNameDialog, setShowNameDialog] = useState(true);
+  const [introStep, setIntroStep] = useState<'WELCOME' | 'NAME'>('WELCOME');
   const [showStartOverlay, setShowStartOverlay] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
@@ -202,6 +203,12 @@ export default function BombDisposalPage() {
     gameSound.clear();
   };
 
+  const handleToNameStep = () => {
+    setIntroStep('NAME');
+    gameSound.click();
+    speak("Identify yourself, Agent. We need to calibrate the unit for your signature.");
+  };
+
   const handleStartAgent = () => {
     if (nameInput.trim()) {
       const name = nameInput.trim();
@@ -221,13 +228,13 @@ export default function BombDisposalPage() {
 
   // Initial prompt when the dialog opens
   useEffect(() => {
-    if (showNameDialog) {
+    if (showNameDialog && introStep === 'WELCOME') {
       const timer = setTimeout(() => {
-        speak("Identify yourself, Agent. We need to calibrate the unit for your signature.");
+        speak("You are the Explosive Ordnance Disposal technician for the bomb squad. Your job is to control the robot that diffuses the bomb. Buckle up, we are going to have a long day.");
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [showNameDialog]);
+  }, [showNameDialog, introStep]);
 
   useEffect(() => {
     if (!isExecuting || execIndex === null || execIndex >= program.length) {
@@ -274,39 +281,64 @@ export default function BombDisposalPage() {
     <div className="h-screen bg-background text-foreground flex flex-col font-body overflow-hidden">
       {/* Agent Identification Dialog */}
       <Dialog open={showNameDialog} onOpenChange={setShowNameDialog}>
-        <DialogContent className="sm:max-w-md bg-card border-white/10">
+        <DialogContent className="sm:max-w-md bg-card border-white/10" onPointerDownOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle className="text-xl font-bold uppercase tracking-tight flex items-center gap-2">
               <Terminal className="w-5 h-5 text-primary" />
-              Incoming Mission
+              EOD Mission Briefing
             </DialogTitle>
-            <DialogDescription className="text-muted-foreground flex items-center gap-2">
-              Identify yourself, Agent. Calibration required.
-              {isSpeaking && <Volume2 className="w-4 h-4 text-primary animate-pulse" />}
+            <DialogDescription className="text-muted-foreground">
+              {introStep === 'WELCOME' ? (
+                <span className="leading-relaxed block py-2">
+                  You are the Explosive Ordnance Disposal technician for the bomb squad. 
+                  Your job is to control the robot that diffuses the bomb. 
+                  Buckle up, we are going to have a long day.
+                </span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  Identify yourself, Agent. Calibration required.
+                  {isSpeaking && <Volume2 className="w-4 h-4 text-primary animate-pulse" />}
+                </span>
+              )}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex items-center space-x-2 py-4">
-            <div className="grid flex-1 gap-2">
-              <Input
-                id="agent-name"
-                placeholder="Agent Name"
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleStartAgent()}
-                className="bg-white/5 border-white/10 h-12 text-lg font-bold"
-                autoFocus
-              />
+
+          {introStep === 'NAME' && (
+            <div className="flex items-center space-x-2 py-4">
+              <div className="grid flex-1 gap-2">
+                <Input
+                  id="agent-name"
+                  placeholder="Agent Name"
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleStartAgent()}
+                  className="bg-white/5 border-white/10 h-12 text-lg font-bold"
+                  autoFocus
+                />
+              </div>
             </div>
-          </div>
+          )}
+
           <DialogFooter>
-            <Button
-              type="button"
-              className="w-full bg-primary hover:bg-primary/90 text-white font-bold h-12 uppercase tracking-widest"
-              onClick={handleStartAgent}
-              disabled={!nameInput.trim()}
-            >
-              Begin Training
-            </Button>
+            {introStep === 'WELCOME' ? (
+              <Button
+                type="button"
+                className="w-full bg-primary hover:bg-primary/90 text-white font-bold h-12 uppercase tracking-widest flex items-center justify-center gap-2"
+                onClick={handleToNameStep}
+              >
+                I'm Ready
+                <ChevronRight className="w-5 h-5" />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                className="w-full bg-primary hover:bg-primary/90 text-white font-bold h-12 uppercase tracking-widest"
+                onClick={handleStartAgent}
+                disabled={!nameInput.trim()}
+              >
+                Begin Training
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
