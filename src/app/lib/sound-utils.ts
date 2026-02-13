@@ -48,15 +48,20 @@ class SoundManager {
   turn() { this.playTone(600, 'triangle', 0.1, 0.02); }
   activate() { this.playTone(1000, 'sine', 0.2, 0.05); }
   
-  // States
+  // Happy Robot Victory Sequence
   win() {
-    this.playTone(523.25, 'sine', 0.2); // C5
-    setTimeout(() => this.playTone(659.25, 'sine', 0.2), 100); // E5
-    setTimeout(() => this.playTone(783.99, 'sine', 0.4), 200); // G5
+    this.playTone(523.25, 'sine', 0.1, 0.08); // C5
+    setTimeout(() => this.playTone(659.25, 'sine', 0.1, 0.08), 100); // E5
+    setTimeout(() => this.playTone(783.99, 'sine', 0.1, 0.08), 200); // G5
+    setTimeout(() => this.playTone(1046.50, 'sine', 0.4, 0.1), 300); // C6
   }
   
+  // Bomb Explosion Rumble
   fail() {
-    this.playTone(100, 'sawtooth', 0.4, 0.03);
+    // Layered rumble for "explosion" effect
+    this.playTone(80, 'sawtooth', 0.8, 0.15);
+    this.playTone(60, 'square', 0.6, 0.1);
+    this.playTone(40, 'sine', 1.0, 0.2);
   }
 }
 
