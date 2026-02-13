@@ -117,6 +117,7 @@ export default function BombDisposalPage() {
       if (command === 'IF_SAFE') {
         const safe = isPathSafe(robot.pos, robot.dir, level);
         // If not safe, skip the NEXT command entirely
+        gameSound.turn(); // Play sensor "ping"
         setExecIndex(execIndex + (safe ? 1 : 2));
         return;
       }

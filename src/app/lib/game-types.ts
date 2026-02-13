@@ -88,7 +88,7 @@ export const INITIAL_LEVELS: GameLevel[] = [
   {
     id: 4,
     name: "Triple Step",
-    description: "The bomb is 3 spaces away! Use 'Repeat 3x' once to reach it in exactly 3 operations.",
+    description: "The bomb is 3 spaces away! Use 'Repeat 3x' once to reach it in exactly 2 operations.",
     startPos: { x: 0, y: 5 },
     startDir: 1,
     goalPos: { x: 3, y: 5 },
@@ -106,12 +106,12 @@ export const INITIAL_LEVELS: GameLevel[] = [
   {
     id: 5,
     name: "Smart Scanning",
-    description: "Use 'If Path Clear' to avoid the hazards ahead.",
+    description: "Place 'If Path Clear' before a Move. If it sees a hazard, it will skip that Move!",
     startPos: { x: 0, y: 3 },
     startDir: 1,
     goalPos: { x: 4, y: 3 },
     maxOps: 8,
-    availableCommands: ['MOVE_FORWARD', 'IF_SAFE', 'TURN_LEFT', 'DISARM'],
+    availableCommands: ['MOVE_FORWARD', 'IF_SAFE', 'TURN_LEFT', 'TURN_RIGHT', 'DISARM'],
     grid: [
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],

@@ -20,7 +20,7 @@ const COMMAND_DETAILS = {
   TURN_RIGHT: { label: 'Turn Right', icon: RotateCw, color: 'bg-accent' },
   DISARM: { label: 'Disarm Bomb', icon: Bomb, color: 'bg-red-600' },
   REPEAT_3: { label: 'Repeat 3x', icon: Repeat, color: 'bg-yellow-600' },
-  IF_SAFE: { label: 'If Path Clear', icon: Eye, color: 'bg-cyan-600' },
+  IF_SAFE: { label: 'Scan Ahead', icon: Eye, color: 'bg-cyan-600' },
 };
 
 export const InstructionBlock: React.FC<InstructionBlockProps> = ({ 
