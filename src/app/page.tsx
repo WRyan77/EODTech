@@ -141,19 +141,7 @@ export default function BombDisposalPage() {
       setIsExecuting(false);
       setExecIndex(null);
       gameSound.fail();
-      if (robot.status === 'CRASHED') {
-        toast({
-          title: "Critical Failure",
-          description: "Robot triggered a hazard or sustained damage.",
-          variant: "destructive"
-        });
-      } else {
-        toast({
-          title: "Sequence Halted",
-          description: "Robot finished program without disarming the device.",
-          variant: "destructive"
-        });
-      }
+      // Toasts removed as requested, overlay handles failure UI
     }
   }, [robot.status, toast]);
 
