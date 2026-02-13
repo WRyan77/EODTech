@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -14,12 +15,26 @@ import { ModulePicker } from '@/components/game/ModulePicker';
 import { ProgramLoop } from '@/components/game/ProgramLoop';
 import { Toaster } from '@/components/ui/toaster';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Bomb, Star, Settings } from 'lucide-react';
+import { ShieldAlert, Bomb, Star, Settings, User, Terminal } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 export default function BombDisposalPage() {
   const [levelIndex, setLevelIndex] = useState(0);
   const [isDebugEnabled] = useState(true);
+  const [agentName, setAgentName] = useState<string | null>(null);
+  const [nameInput, setNameInput] = useState('');
+  const [showNameDialog, setShowNameDialog] = useState(true);
+
   const level = INITIAL_LEVELS[levelIndex];
 
   const [robot, setRobot] = useState<RobotState>({
@@ -152,6 +167,14 @@ export default function BombDisposalPage() {
     gameSound.clear();
   };
 
+  const handleStartMission = () => {
+    if (nameInput.trim()) {
+      setAgentName(nameInput.trim());
+      setShowNameDialog(false);
+      gameSound.activate();
+    }
+  };
+
   useEffect(() => {
     if (!isExecuting || execIndex === null || execIndex >= program.length) {
       if (isExecuting && execIndex === program.length) {
@@ -194,8 +217,45 @@ export default function BombDisposalPage() {
   }, [robot.status]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col font-body">
-      <header className="border-b border-white/10 bg-card p-4">
+    <div className="h-screen bg-background text-foreground flex flex-col font-body overflow-hidden">
+      <Dialog open={showNameDialog} onOpenChange={setShowNameDialog}>
+        <DialogContent className="sm:max-w-md bg-card border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold uppercase tracking-tight flex items-center gap-2">
+              <Terminal className="w-5 h-5 text-primary" />
+              Incoming Mission
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Identify yourself, Agent. We need to calibrate the EOD Unit for your signature.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center space-x-2 py-4">
+            <div className="grid flex-1 gap-2">
+              <Input
+                id="agent-name"
+                placeholder="Agent Name"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleStartMission()}
+                className="bg-white/5 border-white/10 h-12 text-lg font-bold"
+                autoFocus
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              className="w-full bg-primary hover:bg-primary/90 text-white font-bold h-12 uppercase tracking-widest"
+              onClick={handleStartMission}
+              disabled={!nameInput.trim()}
+            >
+              Begin Training
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <header className="border-b border-white/10 bg-card p-4 shrink-0">
         <div className="max-w-[1600px] mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-red-500/20 rounded-lg flex items-center justify-center text-red-500">
@@ -208,6 +268,12 @@ export default function BombDisposalPage() {
           </div>
 
           <div className="flex gap-4 items-center">
+             <div className="hidden lg:flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-1.5 rounded-full">
+               <User className="w-3 h-3 text-primary" />
+               <span className="text-[10px] font-bold uppercase tracking-tighter text-muted-foreground">Agent:</span>
+               <span className="text-[10px] font-bold uppercase tracking-tighter text-primary">{agentName || 'Initializing...'}</span>
+             </div>
+
              {isDebugEnabled && (
                <div className="flex items-center gap-2 bg-yellow-500/10 border border-yellow-500/20 px-3 py-1.5 rounded-full">
                  <Settings className="w-3 h-3 text-yellow-500" />
@@ -229,7 +295,7 @@ export default function BombDisposalPage() {
              <div className="hidden md:flex gap-4">
                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-tighter text-muted-foreground">
                  <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                 Training Progress: {Math.round(((levelIndex + 1) / INITIAL_LEVELS.length) * 100)}%
+                 Training: {Math.round(((levelIndex + 1) / INITIAL_LEVELS.length) * 100)}%
                </div>
              </div>
              <div className="px-3 py-1.5 bg-red-500/10 border border-red-500/20 rounded-full flex items-center gap-2">
@@ -240,8 +306,8 @@ export default function BombDisposalPage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-[1600px] w-full mx-auto p-4 md:p-6 grid md:grid-cols-[280px,1fr,320px] gap-6 items-start">
-        <aside className="sticky top-6">
+      <main className="flex-1 max-w-[1600px] w-full mx-auto p-4 md:p-6 grid md:grid-cols-[280px,1fr,320px] gap-6 items-start overflow-hidden">
+        <aside className="h-full overflow-y-auto pr-2 scrollbar-hide">
           <ModulePicker 
             onAddCommand={handleAddCommand}
             isExecuting={isExecuting || execIndex !== null}
@@ -249,8 +315,8 @@ export default function BombDisposalPage() {
           />
         </aside>
 
-        <div className="flex flex-col gap-6">
-          <div className="flex items-center justify-between bg-white/5 p-4 rounded-xl border border-white/10">
+        <div className="flex flex-col gap-6 h-full overflow-y-auto px-2 scrollbar-hide">
+          <div className="flex items-center justify-between bg-white/5 p-4 rounded-xl border border-white/10 shrink-0">
             <div className="max-w-[70%]">
               <h2 className="text-sm font-bold tracking-tight flex items-center gap-2 uppercase">
                 <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
@@ -270,7 +336,7 @@ export default function BombDisposalPage() {
             </div>
           </div>
           
-          <div className="relative group">
+          <div className="relative group shrink-0">
             <GridMap level={level} robot={robot} />
             
             {robot.status === 'WIN' && (
@@ -308,7 +374,7 @@ export default function BombDisposalPage() {
             )}
           </div>
 
-          <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+          <div className="bg-white/5 border border-white/10 rounded-xl p-6 shrink-0">
             <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">Mission Log</h3>
             <div className="space-y-2 font-code text-[11px] leading-relaxed">
               <p className="text-primary flex gap-4"><span className="opacity-40">--:--:--</span> [INFO] Sector {level.id} Readiness: 100%</p>
@@ -328,7 +394,7 @@ export default function BombDisposalPage() {
           </div>
         </div>
 
-        <aside className="sticky top-6 h-[calc(100vh-140px)]">
+        <aside className="h-full overflow-hidden">
           <ProgramLoop 
             program={program}
             execIndex={execIndex}
@@ -344,12 +410,12 @@ export default function BombDisposalPage() {
         </aside>
       </main>
 
-      <footer className="p-4 border-t border-white/5 bg-black/20">
+      <footer className="p-4 border-t border-white/5 bg-black/20 shrink-0">
         <div className="max-w-[1600px] mx-auto flex justify-between items-center text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
-          <div>EOD Unit // Mission Control // Sector {level.id}</div>
+          <div>EOD Unit // Control // Sector {level.id}</div>
           <div className="flex gap-4">
             <span>Uplink: Synchronized</span>
-            <span>Target: {level.name}</span>
+            <span>Agent: {agentName || '---'}</span>
           </div>
         </div>
       </footer>
