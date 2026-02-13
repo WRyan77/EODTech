@@ -14,7 +14,7 @@ import { ModulePicker } from '@/components/game/ModulePicker';
 import { ProgramLoop } from '@/components/game/ProgramLoop';
 import { Toaster } from '@/components/ui/toaster';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Bomb, RefreshCcw, Star, Settings } from 'lucide-react';
+import { ShieldAlert, Bomb, Star, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function BombDisposalPage() {
@@ -61,7 +61,6 @@ export default function BombDisposalPage() {
   const executeCommand = useCallback((index: number, currentRepeat: number) => {
     const command = program[index];
     
-    // Check for loop initialization
     if (command === 'REPEAT_3') {
       setRepeatCounter(3);
       setExecIndex(index + 1);
@@ -109,7 +108,6 @@ export default function BombDisposalPage() {
       return;
     }
 
-    // Logic for sequence progression
     if (currentRepeat > 1) {
       setRepeatCounter(currentRepeat - 1);
     } else {
@@ -126,25 +124,6 @@ export default function BombDisposalPage() {
     setCrashIndex(null);
     setRobot(prev => ({ ...prev, status: 'EXECUTING' }));
     gameSound.click();
-  };
-
-  const handleStep = () => {
-    if (program.length === 0) return;
-    setIsExecuting(false);
-    
-    const currentIndex = execIndex === null ? 0 : execIndex;
-    if (currentIndex >= program.length) {
-      setRobot(prev => ({ ...prev, status: 'FAIL' }));
-      return;
-    }
-
-    if (execIndex === null) {
-      setRobot(prev => ({ ...prev, status: 'EXECUTING' }));
-      setExecIndex(0);
-      setRepeatCounter(0);
-    }
-    
-    executeCommand(currentIndex, repeatCounter);
   };
 
   const handleAddCommand = (type: CommandType) => {
@@ -322,7 +301,6 @@ export default function BombDisposalPage() {
                     onClick={() => resetRobot(true)}
                     className="w-full bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 uppercase tracking-widest transition-all shadow-[0_0_20px_rgba(239,68,68,0.4)]"
                   >
-                    <RefreshCcw className="w-4 h-4" />
                     Try Again
                   </button>
                 </div>
@@ -359,7 +337,6 @@ export default function BombDisposalPage() {
             onRemoveCommand={handleRemoveCommand}
             onClear={handleClear}
             onRun={handleRun}
-            onStep={handleStep}
             onReset={() => resetRobot(false)}
             maxOps={level.maxOps}
             repeatCounter={repeatCounter}

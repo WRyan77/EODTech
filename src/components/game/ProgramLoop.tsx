@@ -5,7 +5,7 @@ import { CommandType } from '@/app/lib/game-types';
 import { InstructionBlock } from './InstructionBlock';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
-import { Play, RotateCcw, Trash2, Binary, StepForward } from 'lucide-react';
+import { Play, RotateCcw, Trash2, Binary } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ProgramLoopProps {
@@ -16,7 +16,6 @@ interface ProgramLoopProps {
   onRemoveCommand: (index: number) => void;
   onClear: () => void;
   onRun: () => void;
-  onStep: () => void;
   onReset: () => void;
   maxOps: number;
   repeatCounter?: number;
@@ -30,7 +29,6 @@ export const ProgramLoop: React.FC<ProgramLoopProps> = ({
   onRemoveCommand,
   onClear,
   onRun,
-  onStep,
   onReset,
   maxOps,
   repeatCounter = 0
@@ -103,25 +101,14 @@ export const ProgramLoop: React.FC<ProgramLoopProps> = ({
             Reset Bot
           </Button>
         ) : (
-          <div className="grid grid-cols-2 gap-2">
-            <Button 
-              className="bg-primary text-white font-bold uppercase tracking-widest text-[11px]"
-              disabled={program.length === 0}
-              onClick={onRun}
-            >
-              <Play className="w-3 h-3 mr-1" />
-              Run All
-            </Button>
-            <Button 
-              variant="outline"
-              className="border-primary/50 text-primary font-bold uppercase tracking-widest text-[11px]"
-              disabled={program.length === 0}
-              onClick={onStep}
-            >
-              <StepForward className="w-3 h-3 mr-1" />
-              Step
-            </Button>
-          </div>
+          <Button 
+            className="w-full bg-primary text-white font-bold uppercase tracking-widest py-6"
+            disabled={program.length === 0}
+            onClick={onRun}
+          >
+            <Play className="w-5 h-5 mr-2" />
+            Execute Sequence
+          </Button>
         )}
       </div>
     </div>
