@@ -2,7 +2,7 @@ export type TileType = 'SAFE' | 'HAZARD' | 'START' | 'GOAL';
 
 export type Direction = 0 | 1 | 2 | 3; // 0: Up, 1: Right, 2: Down, 3: Left
 
-export type CommandType = 'MOVE_FORWARD' | 'TURN_LEFT' | 'TURN_RIGHT' | 'ACTIVATE';
+export type CommandType = 'MOVE_FORWARD' | 'TURN_LEFT' | 'TURN_RIGHT' | 'DISARM';
 
 export interface Position {
   x: number;

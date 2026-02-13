@@ -15,10 +15,10 @@ import { ModulePicker } from '@/components/game/ModulePicker';
 import { ProgramLoop } from '@/components/game/ProgramLoop';
 import { Toaster } from '@/components/ui/toaster';
 import { useToast } from '@/hooks/use-toast';
-import { Zap, Cpu, Terminal, ShieldCheck } from 'lucide-react';
+import { ShieldAlert, Cpu, Terminal, ShieldCheck, Bomb } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export default function CircuitPuzzlesPage() {
+export default function BombDisposalPage() {
   const [level, setLevel] = useState<GameLevel>(levels[0]);
   const [robot, setRobot] = useState<RobotState>({
     pos: levels[0].startPos,
@@ -83,7 +83,7 @@ export default function CircuitPuzzlesPage() {
            gameSound.fail();
            toast({
              title: "Sequence Halted",
-             description: "Robot finished program without activating core.",
+             description: "Robot finished program without disarming the device.",
              variant: "destructive"
            });
         }
@@ -113,7 +113,7 @@ export default function CircuitPuzzlesPage() {
         } else if (command === 'TURN_RIGHT') {
           gameSound.turn();
           nextDir = ((prev.dir + 1) % 4) as any;
-        } else if (command === 'ACTIVATE') {
+        } else if (command === 'DISARM') {
           gameSound.activate();
           const tile = level.grid[prev.pos.y][prev.pos.x];
           if (tile === 'GOAL') {
@@ -139,8 +139,8 @@ export default function CircuitPuzzlesPage() {
       setExecIndex(null);
       gameSound.win();
       toast({
-        title: "Power Restored!",
-        description: "Neural core online. Level completed.",
+        title: "Bomb Disarmed!",
+        description: "Sector secure. Explosive neutralized.",
       });
     } else if (robot.status === 'CRASHED' || robot.status === 'FAIL') {
       setIsExecuting(false);
@@ -148,8 +148,8 @@ export default function CircuitPuzzlesPage() {
       if (robot.status === 'CRASHED') {
         gameSound.fail();
         toast({
-          title: "Critical Error",
-          description: "Robot sustained structural damage.",
+          title: "Critical Failure",
+          description: "Robot triggered a hazard or sustained damage.",
           variant: "destructive"
         });
       }
@@ -161,12 +161,12 @@ export default function CircuitPuzzlesPage() {
       <header className="border-b border-white/10 bg-card p-4">
         <div className="max-w-[1600px] mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary/20 rounded-lg flex items-center justify-center text-primary">
-              <Cpu className="w-6 h-6" />
+            <div className="w-10 h-10 bg-red-500/20 rounded-lg flex items-center justify-center text-red-500">
+              <Bomb className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight uppercase">Circuit Puzzles</h1>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Autonomous Navigation v2.5</p>
+              <h1 className="text-xl font-bold tracking-tight uppercase">EOD Unit Control</h1>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Explosive Ordnance Disposal v4.1</p>
             </div>
           </div>
 
@@ -174,16 +174,16 @@ export default function CircuitPuzzlesPage() {
              <div className="hidden md:flex gap-4">
                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-tighter text-muted-foreground">
                  <Terminal className="w-4 h-4" />
-                 Lvl 01: The Conduit
+                 Sector 01: High Alert
                </div>
                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-tighter text-muted-foreground">
                  <ShieldCheck className="w-4 h-4" />
-                 Secure Link
+                 Safe Link Established
                </div>
              </div>
-             <div className="px-3 py-1 bg-secondary/10 border border-secondary/20 rounded-full flex items-center gap-2">
-               <Zap className="w-3 h-3 text-secondary fill-secondary" />
-               <span className="text-[10px] font-bold text-secondary uppercase">Power Core Detected</span>
+             <div className="px-3 py-1 bg-red-500/10 border border-red-500/20 rounded-full flex items-center gap-2">
+               <ShieldAlert className="w-3 h-3 text-red-500 fill-red-500" />
+               <span className="text-[10px] font-bold text-red-500 uppercase">Threat Detected</span>
              </div>
           </div>
         </div>
@@ -200,8 +200,8 @@ export default function CircuitPuzzlesPage() {
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold tracking-tight flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-              Real-time Simulation
+              <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+              EOD Mission Interface
             </h2>
             <div className="flex gap-2">
               <div className={cn(
@@ -210,7 +210,7 @@ export default function CircuitPuzzlesPage() {
                 robot.status === 'CRASHED' || robot.status === 'FAIL' ? "bg-red-500 shadow-[0_0_8px_red]" : "bg-primary animate-pulse shadow-[0_0_8px_hsl(var(--primary))]"
               )} />
               <span className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">
-                System: {robot.status}
+                Unit Status: {robot.status}
               </span>
             </div>
           </div>
@@ -219,18 +219,18 @@ export default function CircuitPuzzlesPage() {
             <GridMap level={level} robot={robot} />
             
             {robot.status === 'WIN' && (
-              <div className="absolute inset-0 bg-secondary/20 backdrop-blur-sm rounded-xl flex items-center justify-center animate-in fade-in zoom-in duration-500 z-50">
-                <div className="bg-card border-2 border-secondary p-8 rounded-2xl shadow-2xl text-center space-y-4 max-w-sm">
-                  <div className="w-16 h-16 bg-secondary/20 rounded-full mx-auto flex items-center justify-center text-secondary">
-                    <Zap className="w-10 h-10 fill-current" />
+              <div className="absolute inset-0 bg-green-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center animate-in fade-in zoom-in duration-500 z-50">
+                <div className="bg-card border-2 border-green-500 p-8 rounded-2xl shadow-2xl text-center space-y-4 max-w-sm">
+                  <div className="w-16 h-16 bg-green-500/20 rounded-full mx-auto flex items-center justify-center text-green-500">
+                    <ShieldCheck className="w-10 h-10 fill-current" />
                   </div>
-                  <h2 className="text-3xl font-black uppercase italic tracking-tighter">Power Restored</h2>
-                  <p className="text-sm text-muted-foreground font-medium">Neural pathways reconnected. Transitioning to next sector...</p>
+                  <h2 className="text-3xl font-black uppercase italic tracking-tighter">Bomb Defused</h2>
+                  <p className="text-sm text-muted-foreground font-medium">Precision disarm successful. Sector neutralized.</p>
                   <button 
                     onClick={resetRobot}
-                    className="w-full bg-secondary hover:bg-secondary/90 text-white font-bold py-3 rounded-lg uppercase tracking-widest transition-all"
+                    className="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 rounded-lg uppercase tracking-widest transition-all"
                   >
-                    Next Level
+                    Proceed to Next Threat
                   </button>
                 </div>
               </div>
@@ -238,19 +238,19 @@ export default function CircuitPuzzlesPage() {
           </div>
 
           <div className="bg-white/5 border border-white/10 rounded-xl p-6">
-            <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">Diagnostic Log</h3>
+            <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">Mission Log</h3>
             <div className="space-y-2 font-code text-[11px] leading-relaxed">
-              <p className="text-primary flex gap-4"><span className="opacity-40">09:12:01</span> [INFO] Initializing grid sequence...</p>
-              <p className="text-white/60 flex gap-4"><span className="opacity-40">09:12:02</span> [OK] Sensors calibrated. Path mapped.</p>
-              <p className="text-secondary flex gap-4"><span className="opacity-40">09:12:03</span> [SCAN] Target detected at coordinates [7,0].</p>
+              <p className="text-primary flex gap-4"><span className="opacity-40">09:12:01</span> [INFO] Initializing EOD drone sequence...</p>
+              <p className="text-white/60 flex gap-4"><span className="opacity-40">09:12:02</span> [OK] Proximity sensors calibrated.</p>
+              <p className="text-red-500 flex gap-4"><span className="opacity-40">09:12:03</span> [SCAN] High-yield explosive detected at [7,0].</p>
               {robot.status === 'CRASHED' && (
-                <p className="text-red-500 flex gap-4"><span className="opacity-40">09:12:04</span> [FATAL] Collision detected. Integrity at 0%.</p>
+                <p className="text-red-500 flex gap-4"><span className="opacity-40">09:12:04</span> [FATAL] Critical collision. Device integrity compromised.</p>
               )}
               {robot.status === 'WIN' && (
-                <p className="text-green-500 flex gap-4"><span className="opacity-40">09:12:05</span> [SUCCESS] Energy surge detected. Core active.</p>
+                <p className="text-green-500 flex gap-4"><span className="opacity-40">09:12:05</span> [SUCCESS] Fusing mechanism disabled. Clear to move.</p>
               )}
               {isExecuting && (
-                <p className="text-white/40 flex gap-4 animate-pulse"><span className="opacity-40">--:--:--</span> [EXEC] Command index {execIndex} running...</p>
+                <p className="text-white/40 flex gap-4 animate-pulse"><span className="opacity-40">--:--:--</span> [EXEC] Command index {execIndex} processing...</p>
               )}
             </div>
           </div>
@@ -271,10 +271,10 @@ export default function CircuitPuzzlesPage() {
 
       <footer className="p-4 border-t border-white/5 bg-black/20">
         <div className="max-w-[1600px] mx-auto flex justify-between items-center text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
-          <div>Circuit Puzzles // Sector 01 // Wide View Enabled</div>
+          <div>EOD Unit // Mission Control // Sector 01</div>
           <div className="flex gap-4">
-            <span>Terminal: Online</span>
-            <span>Uptime: 00:04:12</span>
+            <span>Uplink: Synchronized</span>
+            <span>Mission Time: 00:04:12</span>
           </div>
         </div>
       </footer>

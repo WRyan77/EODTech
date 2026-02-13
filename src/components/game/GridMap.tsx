@@ -4,7 +4,7 @@ import React from 'react';
 import { GameLevel, RobotState, GRID_WIDTH, GRID_HEIGHT } from '@/app/lib/game-types';
 import { Robot } from './Robot';
 import { cn } from '@/lib/utils';
-import { Power, TriangleAlert, Zap } from 'lucide-react';
+import { Power, TriangleAlert, Bomb } from 'lucide-react';
 
 interface GridMapProps {
   level: GameLevel;
@@ -28,7 +28,7 @@ export const GridMap: React.FC<GridMapProps> = ({ level, robot }) => {
           className={cn(
             "relative w-full aspect-square border-[0.5px] border-white/5 rounded-sm flex items-center justify-center transition-all duration-300 grid-cell-glow",
             isHazard && "bg-red-500/5 hazard-glow",
-            isGoal && "bg-secondary/10 goal-glow",
+            isGoal && "bg-red-500/10 goal-glow",
             isStart && "bg-primary/5"
           )}
         >
@@ -43,10 +43,10 @@ export const GridMap: React.FC<GridMapProps> = ({ level, robot }) => {
 
           {isGoal && (
             <div className={cn(
-              "text-secondary animate-pulse",
-              robot.status === 'WIN' && "text-white scale-125"
+              "text-red-500 animate-pulse",
+              robot.status === 'WIN' && "text-green-500 scale-125"
             )}>
-              <Zap className="w-8 h-8 fill-current" />
+              <Bomb className="w-8 h-8 fill-current" />
             </div>
           )}
 

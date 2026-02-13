@@ -2,8 +2,8 @@ import type {Metadata} from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Circuit Puzzles | Robot Programming Game',
-  description: 'Master logic and programming by guiding your robot through futuristic circuits.',
+  title: 'EOD Unit | Bomb Disposal Programming',
+  description: 'Program your disposal unit to navigate dangerous zones and disarm explosives.',
 };
 
 export default function RootLayout({

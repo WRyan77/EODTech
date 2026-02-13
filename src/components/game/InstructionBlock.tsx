@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { CommandType } from '@/app/lib/game-types';
-import { ArrowUp, RotateCcw, RotateCw, Zap, X } from 'lucide-react';
+import { ArrowUp, RotateCcw, RotateCw, Bomb, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface InstructionBlockProps {
@@ -17,7 +17,7 @@ const COMMAND_DETAILS = {
   MOVE_FORWARD: { label: 'Move Forward', icon: ArrowUp, color: 'bg-primary' },
   TURN_LEFT: { label: 'Turn Left', icon: RotateCcw, color: 'bg-accent' },
   TURN_RIGHT: { label: 'Turn Right', icon: RotateCw, color: 'bg-accent' },
-  ACTIVATE: { label: 'Activate Core', icon: Zap, color: 'bg-secondary' },
+  DISARM: { label: 'Disarm Bomb', icon: Bomb, color: 'bg-red-600' },
 };
 
 export const InstructionBlock: React.FC<InstructionBlockProps> = ({ 
