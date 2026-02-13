@@ -15,7 +15,7 @@ import { ModulePicker } from '@/components/game/ModulePicker';
 import { ProgramLoop } from '@/components/game/ProgramLoop';
 import { Toaster } from '@/components/ui/toaster';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Bomb, Star, Settings, User, Terminal, Volume2 } from 'lucide-react';
+import { ShieldAlert, Bomb, Star, Settings, User, Terminal, Volume2, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Dialog,
@@ -34,6 +34,7 @@ export default function BombDisposalPage() {
   const [agentName, setAgentName] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState('');
   const [showNameDialog, setShowNameDialog] = useState(true);
+  const [showStartOverlay, setShowStartOverlay] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const level = INITIAL_LEVELS[levelIndex];
@@ -62,7 +63,6 @@ export default function BombDisposalPage() {
       
       const utterance = new SpeechSynthesisUtterance(text);
       
-      // Attempt to find a male-sounding voice
       const voices = window.speechSynthesis.getVoices();
       const maleVoice = voices.find(v => 
         v.name.toLowerCase().includes('male') || 
@@ -74,9 +74,8 @@ export default function BombDisposalPage() {
         utterance.voice = maleVoice;
       }
 
-      // Robotic settings: Lower pitch, steady rate
       utterance.rate = 0.85; 
-      utterance.pitch = 0.7; // Deeper tone
+      utterance.pitch = 0.7; 
       
       utterance.onstart = () => setIsSpeaking(true);
       utterance.onend = () => setIsSpeaking(false);
@@ -105,6 +104,7 @@ export default function BombDisposalPage() {
     const nextIdx = (levelIndex + 1) % INITIAL_LEVELS.length;
     setLevelIndex(nextIdx);
     resetRobot(true);
+    setShowStartOverlay(true);
   };
 
   const executeCommand = useCallback((index: number, currentRepeat: number) => {
@@ -201,19 +201,24 @@ export default function BombDisposalPage() {
     gameSound.clear();
   };
 
-  const handleStartMission = () => {
+  const handleStartAgent = () => {
     if (nameInput.trim()) {
       const name = nameInput.trim();
       setAgentName(name);
       setShowNameDialog(false);
+      setShowStartOverlay(true);
       gameSound.activate();
-      speak(`Welcome Agent ${name}. Initiating EOD unit calibration.`);
     }
+  };
+
+  const handleStartMission = () => {
+    setShowStartOverlay(false);
+    gameSound.activate();
+    speak(`Mission ${level.id}. ${level.name}.`);
   };
 
   useEffect(() => {
     if (showNameDialog) {
-      // Small delay to ensure browser speech engine is ready
       const timer = setTimeout(() => {
         speak("Identify yourself, Agent. We need to calibrate the EOD Unit for your signature.");
       }, 500);
@@ -264,6 +269,7 @@ export default function BombDisposalPage() {
 
   return (
     <div className="h-screen bg-background text-foreground flex flex-col font-body overflow-hidden">
+      {/* Agent Identification Dialog */}
       <Dialog open={showNameDialog} onOpenChange={setShowNameDialog}>
         <DialogContent className="sm:max-w-md bg-card border-white/10">
           <DialogHeader>
@@ -283,7 +289,7 @@ export default function BombDisposalPage() {
                 placeholder="Agent Name"
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleStartMission()}
+                onKeyDown={(e) => e.key === 'Enter' && handleStartAgent()}
                 className="bg-white/5 border-white/10 h-12 text-lg font-bold"
                 autoFocus
               />
@@ -293,7 +299,7 @@ export default function BombDisposalPage() {
             <Button
               type="button"
               className="w-full bg-primary hover:bg-primary/90 text-white font-bold h-12 uppercase tracking-widest"
-              onClick={handleStartMission}
+              onClick={handleStartAgent}
               disabled={!nameInput.trim()}
             >
               Begin Training
@@ -327,7 +333,10 @@ export default function BombDisposalPage() {
                  <span className="text-[10px] font-bold text-yellow-500 uppercase tracking-tighter">Debug Jump:</span>
                  <select 
                    value={levelIndex}
-                   onChange={(e) => setLevelIndex(parseInt(e.target.value))}
+                   onChange={(e) => {
+                     setLevelIndex(parseInt(e.target.value));
+                     setShowStartOverlay(true);
+                   }}
                    className="bg-transparent text-[10px] font-bold text-yellow-500 uppercase outline-none cursor-pointer border-none"
                  >
                    {INITIAL_LEVELS.map((lvl, idx) => (
@@ -386,10 +395,34 @@ export default function BombDisposalPage() {
           <div className="relative group shrink-0">
             <GridMap level={level} robot={robot} />
             
+            {/* Start Mission Overlay */}
+            {showStartOverlay && (
+              <div className="absolute inset-0 bg-green-500/10 backdrop-blur-md rounded-xl flex items-center justify-center animate-in fade-in zoom-in duration-500 z-50">
+                <div className="bg-card border-2 border-green-500/50 p-8 rounded-2xl shadow-2xl text-center space-y-4 max-w-sm">
+                  <div className="flex flex-col items-center gap-2">
+                    <span className="text-[10px] font-bold text-green-500 uppercase tracking-[0.3em]">New Objective</span>
+                    <h2 className="text-3xl font-black uppercase italic tracking-tighter text-white">Mission {level.id} Begin</h2>
+                  </div>
+                  <div className="py-4 border-y border-white/10">
+                    <h3 className="text-lg font-bold text-primary uppercase">{level.name}</h3>
+                    <p className="text-xs text-muted-foreground mt-1">{level.description}</p>
+                  </div>
+                  <button 
+                    onClick={handleStartMission}
+                    className="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-4 rounded-lg flex items-center justify-center gap-3 uppercase tracking-widest transition-all shadow-[0_0_20px_rgba(34,197,94,0.3)]"
+                  >
+                    <Play className="w-5 h-5 fill-current" />
+                    Begin Mission
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Win Overlay */}
             {robot.status === 'WIN' && (
               <div className="absolute inset-0 bg-green-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center animate-in fade-in zoom-in duration-500 z-50">
                 <div className="bg-card border-2 border-green-500 p-8 rounded-2xl shadow-2xl text-center space-y-4 max-w-sm">
-                  <h2 className="text-3xl font-black uppercase italic tracking-tighter">Mission Success</h2>
+                  <h2 className="text-3xl font-black uppercase italic tracking-tighter text-white">Mission Success</h2>
                   <p className="text-sm text-muted-foreground font-medium">Precision disarm successful. Sector neutralized.</p>
                   <button 
                     onClick={handleNextLevel}
@@ -401,10 +434,11 @@ export default function BombDisposalPage() {
               </div>
             )}
 
+            {/* Fail Overlay */}
             {(robot.status === 'CRASHED' || robot.status === 'FAIL') && (
               <div className="absolute inset-0 bg-red-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center animate-in fade-in zoom-in duration-500 z-50">
                 <div className="bg-card border-2 border-red-500 p-8 rounded-2xl shadow-2xl text-center space-y-4 max-w-sm">
-                  <h2 className="text-3xl font-black uppercase italic tracking-tighter">Mission Failed</h2>
+                  <h2 className="text-3xl font-black uppercase italic tracking-tighter text-white">Mission Failed</h2>
                   <p className="text-sm text-muted-foreground font-medium">
                     {robot.status === 'CRASHED' 
                       ? "Unit destroyed. Terminal damage sustained." 
