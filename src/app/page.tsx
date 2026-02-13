@@ -37,6 +37,7 @@ export default function BombDisposalPage() {
       dir: level.startDir,
       status: 'IDLE'
     });
+    setProgram([]); // Clear the main loop on reset/retry
     setExecIndex(null);
     setIsExecuting(false);
     gameSound.click();
@@ -141,7 +142,6 @@ export default function BombDisposalPage() {
       setIsExecuting(false);
       setExecIndex(null);
       gameSound.fail();
-      // Toasts removed as requested, overlay handles failure UI
     }
   }, [robot.status, toast]);
 
