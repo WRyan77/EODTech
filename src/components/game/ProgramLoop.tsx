@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react';
@@ -17,6 +18,7 @@ interface ProgramLoopProps {
   onRun: () => void;
   onReset: () => void;
   maxOps: number;
+  repeatCounter?: number;
 }
 
 export const ProgramLoop: React.FC<ProgramLoopProps> = ({
@@ -28,6 +30,7 @@ export const ProgramLoop: React.FC<ProgramLoopProps> = ({
   onRun,
   onReset,
   maxOps,
+  repeatCounter = 0
 }) => {
   return (
     <div className="flex flex-col h-full bg-card border border-white/10 rounded-xl overflow-hidden shadow-xl">
@@ -50,15 +53,21 @@ export const ProgramLoop: React.FC<ProgramLoopProps> = ({
 
       <ScrollArea className="flex-1">
         <div className="p-4 flex flex-col gap-2">
-          {program.map((cmd, idx) => (
-            <InstructionBlock 
-              key={`${cmd}-${idx}`}
-              type={cmd}
-              isActive={execIndex === idx}
-              isCompleted={execIndex !== null && idx < execIndex}
-              onRemove={!isExecuting ? () => onRemoveCommand(idx) : undefined}
-            />
-          ))}
+          {program.map((cmd, idx) => {
+            // A block is "Linked" if the previous block was a Repeat
+            const isLinked = idx > 0 && program[idx-1] === 'REPEAT_2';
+            
+            return (
+              <InstructionBlock 
+                key={`${cmd}-${idx}`}
+                type={cmd}
+                isActive={execIndex === idx}
+                isCompleted={execIndex !== null && idx < execIndex}
+                isLinked={isLinked}
+                onRemove={!isExecuting ? () => onRemoveCommand(idx) : undefined}
+              />
+            );
+          })}
           {program.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-muted-foreground border-2 border-dashed border-white/5 rounded-lg bg-black/5">
               <p className="text-[11px] font-bold uppercase tracking-tighter">No sequence data</p>

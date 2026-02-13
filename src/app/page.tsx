@@ -1,6 +1,7 @@
+
 "use client"
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   INITIAL_LEVELS, 
   RobotState, 
@@ -14,7 +15,7 @@ import { ModulePicker } from '@/components/game/ModulePicker';
 import { ProgramLoop } from '@/components/game/ProgramLoop';
 import { Toaster } from '@/components/ui/toaster';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Cpu, Terminal, ShieldCheck, Bomb, RefreshCcw, Star } from 'lucide-react';
+import { ShieldAlert, Bomb, RefreshCcw, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function BombDisposalPage() {
@@ -53,6 +54,7 @@ export default function BombDisposalPage() {
     setProgram([]);
     setExecIndex(null);
     setIsExecuting(false);
+    setRepeatCounter(0);
     gameSound.click();
   };
 
@@ -61,6 +63,7 @@ export default function BombDisposalPage() {
     setIsExecuting(true);
     setExecIndex(0);
     setRepeatCounter(0);
+    setRobot(prev => ({ ...prev, status: 'EXECUTING' }));
     gameSound.click();
   };
 
@@ -88,83 +91,78 @@ export default function BombDisposalPage() {
     gameSound.clear();
   };
 
-  // Execution Logic
+  // Main Execution Loop Logic
   useEffect(() => {
     if (!isExecuting || execIndex === null || execIndex >= program.length) {
       if (isExecuting && execIndex === program.length) {
         setIsExecuting(false);
-        if (robot.status === 'IDLE') {
+        // If we finished the program and didn't win, it's a fail
+        if (robot.status === 'EXECUTING') {
            setRobot(prev => ({ ...prev, status: 'FAIL' }));
-           gameSound.fail();
         }
       }
       return;
     }
 
-    const command = program[execIndex];
     const timer = setTimeout(() => {
-      setRobot((prev) => {
-        let nextPos = prev.pos;
-        let nextDir = prev.dir;
-        let nextStatus = prev.status;
-        let skipNext = false;
+      const command = program[execIndex];
 
-        // Modifiers
-        if (command === 'REPEAT_2') {
-          if (repeatCounter === 0) {
-            // First time seeing repeat, don't move robot, just setup counter
-            setRepeatCounter(2);
-            return prev;
-          }
-        }
-
-        if (command === 'IF_SAFE') {
-          if (!isPathSafe(prev.pos, prev.dir, level)) {
-            // Path blocked, skip the next block
-            skipNext = true;
-          }
-          return prev;
-        }
-
-        // Standard Actions
-        if (command === 'MOVE_FORWARD') {
-          gameSound.move();
-          nextPos = getNextPosition(prev.pos, prev.dir);
-          if (isOutOfBounds(nextPos)) {
-            nextStatus = 'CRASHED';
-          } else {
-            const tile = level.grid[nextPos.y][nextPos.x];
-            if (tile === 'HAZARD') nextStatus = 'CRASHED';
-          }
-        } else if (command === 'TURN_LEFT') {
-          gameSound.turn();
-          nextDir = ((prev.dir + 3) % 4) as any;
-        } else if (command === 'TURN_RIGHT') {
-          gameSound.turn();
-          nextDir = ((prev.dir + 1) % 4) as any;
-        } else if (command === 'DISARM') {
-          gameSound.activate();
-          const tile = level.grid[prev.pos.y][prev.pos.x];
-          if (tile === 'GOAL') {
-            nextStatus = 'WIN';
-          } else {
-            nextStatus = 'FAIL';
-          }
-        }
-
-        return { pos: nextPos, dir: nextDir, status: nextStatus };
-      });
-
-      // Update Index Logic
+      // Logic Control Blocks
       if (command === 'REPEAT_2') {
+        setRepeatCounter(2);
         setExecIndex(execIndex + 1);
-      } else if (command === 'IF_SAFE') {
-        setExecIndex(execIndex + 1);
+        return;
+      }
+
+      if (command === 'IF_SAFE') {
+        const safe = isPathSafe(robot.pos, robot.dir, level);
+        // If not safe, skip the NEXT command
+        setExecIndex(execIndex + (safe ? 1 : 2));
+        return;
+      }
+
+      // Standard Action Execution
+      let nextPos = robot.pos;
+      let nextDir = robot.dir;
+      let nextStatus = robot.status;
+
+      if (command === 'MOVE_FORWARD') {
+        gameSound.move();
+        nextPos = getNextPosition(robot.pos, robot.dir);
+        if (isOutOfBounds(nextPos)) {
+          nextStatus = 'CRASHED';
+        } else {
+          const tile = level.grid[nextPos.y][nextPos.x];
+          if (tile === 'HAZARD') nextStatus = 'CRASHED';
+        }
+      } else if (command === 'TURN_LEFT') {
+        gameSound.turn();
+        nextDir = ((robot.dir + 3) % 4) as any;
+      } else if (command === 'TURN_RIGHT') {
+        gameSound.turn();
+        nextDir = ((robot.dir + 1) % 4) as any;
+      } else if (command === 'DISARM') {
+        gameSound.activate();
+        const tile = level.grid[robot.pos.y][robot.pos.x];
+        if (tile === 'GOAL') {
+          nextStatus = 'WIN';
+        } else {
+          nextStatus = 'FAIL';
+        }
+      }
+
+      setRobot(prev => ({ ...prev, pos: nextPos, dir: nextDir, status: nextStatus }));
+
+      // State Progression Logic
+      if (nextStatus === 'WIN' || nextStatus === 'CRASHED' || nextStatus === 'FAIL') {
+        setIsExecuting(false);
+        setExecIndex(null);
       } else {
         if (repeatCounter > 1) {
-          // Stay on current block to repeat it
+          // Stay on current index for repeat
           setRepeatCounter(prev => prev - 1);
         } else {
+          // Move to next instruction
           setExecIndex(execIndex + 1);
           setRepeatCounter(0);
         }
@@ -172,7 +170,7 @@ export default function BombDisposalPage() {
     }, 600);
 
     return () => clearTimeout(timer);
-  }, [isExecuting, execIndex, program, level, robot.status, repeatCounter]);
+  }, [isExecuting, execIndex, program, level, robot, repeatCounter]);
 
   // Sync Level State
   useEffect(() => {
@@ -181,21 +179,20 @@ export default function BombDisposalPage() {
       dir: level.startDir,
       status: 'IDLE'
     });
+    setExecIndex(null);
+    setIsExecuting(false);
+    setRepeatCounter(0);
   }, [levelIndex, level]);
 
-  // Handle Finish State
+  // Handle Sounds for Final States
   useEffect(() => {
     if (robot.status === 'WIN') {
-      setIsExecuting(false);
-      setExecIndex(null);
       gameSound.win();
       toast({
         title: "Bomb Disarmed!",
         description: "Sector secure. Explosive neutralized.",
       });
     } else if (robot.status === 'CRASHED' || robot.status === 'FAIL') {
-      setIsExecuting(false);
-      setExecIndex(null);
       gameSound.fail();
     }
   }, [robot.status, toast]);
@@ -250,7 +247,7 @@ export default function BombDisposalPage() {
             <div className="text-right">
               <div className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest mb-1">Unit Status</div>
               <div className={cn(
-                "text-xs font-black uppercase px-2 py-1 rounded border",
+                "text-xs font-black uppercase px-2 py-1 rounded border min-w-[80px] text-center",
                 robot.status === 'WIN' ? "text-green-500 border-green-500/20 bg-green-500/10" : 
                 robot.status === 'CRASHED' || robot.status === 'FAIL' ? "text-red-500 border-red-500/20 bg-red-500/10" : "text-primary border-primary/20 bg-primary/10"
               )}>
@@ -262,13 +259,9 @@ export default function BombDisposalPage() {
           <div className="relative group">
             <GridMap level={level} robot={robot} />
             
-            {/* Success Overlay */}
             {robot.status === 'WIN' && (
               <div className="absolute inset-0 bg-green-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center animate-in fade-in zoom-in duration-500 z-50">
                 <div className="bg-card border-2 border-green-500 p-8 rounded-2xl shadow-2xl text-center space-y-4 max-w-sm">
-                  <div className="w-16 h-16 bg-green-500/20 rounded-full mx-auto flex items-center justify-center text-green-500">
-                    <ShieldCheck className="w-10 h-10 fill-current" />
-                  </div>
                   <h2 className="text-3xl font-black uppercase italic tracking-tighter">Mission Success</h2>
                   <p className="text-sm text-muted-foreground font-medium">Precision disarm successful. Sector neutralized.</p>
                   <button 
@@ -281,13 +274,9 @@ export default function BombDisposalPage() {
               </div>
             )}
 
-            {/* Failure Overlay */}
             {(robot.status === 'CRASHED' || robot.status === 'FAIL') && (
               <div className="absolute inset-0 bg-red-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center animate-in fade-in zoom-in duration-500 z-50">
                 <div className="bg-card border-2 border-red-500 p-8 rounded-2xl shadow-2xl text-center space-y-4 max-w-sm">
-                  <div className="w-16 h-16 bg-red-500/20 rounded-full mx-auto flex items-center justify-center text-red-500">
-                    <ShieldAlert className="w-10 h-10" />
-                  </div>
                   <h2 className="text-3xl font-black uppercase italic tracking-tighter">Mission Failed</h2>
                   <p className="text-sm text-muted-foreground font-medium">
                     {robot.status === 'CRASHED' 
@@ -317,7 +306,7 @@ export default function BombDisposalPage() {
               {robot.status === 'WIN' && (
                 <p className="text-green-500 flex gap-4"><span className="opacity-40">09:12:05</span> [SUCCESS] Fusing mechanism disabled. Clear to move.</p>
               )}
-              {isExecuting && (
+              {isExecuting && execIndex !== null && (
                 <p className="text-white/40 flex gap-4 animate-pulse">
                   <span className="opacity-40">--:--:--</span> [EXEC] Step {execIndex + 1} processing {repeatCounter > 0 ? `(Repeat ${repeatCounter})` : ''}...
                 </p>
@@ -336,6 +325,7 @@ export default function BombDisposalPage() {
             onRun={handleRun}
             onReset={resetRobot}
             maxOps={level.maxOps}
+            repeatCounter={repeatCounter}
           />
         </aside>
       </main>

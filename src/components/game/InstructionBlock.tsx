@@ -1,14 +1,16 @@
+
 "use client"
 
 import React from 'react';
 import { CommandType } from '@/app/lib/game-types';
-import { ArrowUp, RotateCcw, RotateCw, Bomb, X, Repeat, Eye } from 'lucide-react';
+import { ArrowUp, RotateCcw, RotateCw, Bomb, X, Repeat, Eye, Link } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface InstructionBlockProps {
   type: CommandType;
   isActive?: boolean;
   isCompleted?: boolean;
+  isLinked?: boolean;
   onRemove?: () => void;
   variant?: 'EDITOR' | 'PICKER';
 }
@@ -26,6 +28,7 @@ export const InstructionBlock: React.FC<InstructionBlockProps> = ({
   type, 
   isActive, 
   isCompleted, 
+  isLinked,
   onRemove,
   variant = 'EDITOR'
 }) => {
@@ -39,9 +42,16 @@ export const InstructionBlock: React.FC<InstructionBlockProps> = ({
         "text-white font-medium shadow-lg",
         isActive && "ring-2 ring-white scale-105 z-10",
         isCompleted && "opacity-40 grayscale",
+        isLinked && "border-l-4 border-l-yellow-400 ml-2 shadow-[0_0_10px_rgba(250,204,21,0.3)]",
         variant === 'PICKER' && "hover:scale-105 active:scale-95"
       )}
     >
+      {isLinked && (
+        <div className="absolute -left-6 top-1/2 -translate-y-1/2 text-yellow-400 animate-pulse">
+          <Link className="w-4 h-4" />
+        </div>
+      )}
+
       <div className="bg-black/20 p-1.5 rounded-md">
         <Icon className="w-5 h-5" />
       </div>
