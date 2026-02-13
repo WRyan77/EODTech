@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -109,6 +108,7 @@ export default function BombDisposalPage() {
 
       // Logic Control Blocks
       if (command === 'REPEAT_2') {
+        // Prime the loop to run the NEXT block twice
         setRepeatCounter(2);
         setExecIndex(execIndex + 1);
         return;
@@ -116,7 +116,7 @@ export default function BombDisposalPage() {
 
       if (command === 'IF_SAFE') {
         const safe = isPathSafe(robot.pos, robot.dir, level);
-        // If not safe, skip the NEXT command
+        // If not safe, skip the NEXT command entirely
         setExecIndex(execIndex + (safe ? 1 : 2));
         return;
       }
@@ -159,10 +159,10 @@ export default function BombDisposalPage() {
         setExecIndex(null);
       } else {
         if (repeatCounter > 1) {
-          // Stay on current index for repeat
+          // If a Repeat was active, stay on current block but decrement counter
           setRepeatCounter(prev => prev - 1);
         } else {
-          // Move to next instruction
+          // Normal step to next block
           setExecIndex(execIndex + 1);
           setRepeatCounter(0);
         }

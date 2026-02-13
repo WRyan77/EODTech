@@ -88,11 +88,11 @@ export const INITIAL_LEVELS: GameLevel[] = [
   {
     id: 4,
     name: "Repeat After Me",
-    description: "The bomb is far away! Use the 'Repeat 2x' module to save space.",
+    description: "The bomb is at distance 4! Use 'Repeat 2x' twice to reach it in 5 operations.",
     startPos: { x: 0, y: 5 },
     startDir: 1,
-    goalPos: { x: 7, y: 5 },
-    maxOps: 5, // Forces use of Repeat
+    goalPos: { x: 4, y: 5 },
+    maxOps: 5, 
     availableCommands: ['MOVE_FORWARD', 'REPEAT_2', 'DISARM'],
     grid: [
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
@@ -100,7 +100,7 @@ export const INITIAL_LEVELS: GameLevel[] = [
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
       ['SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'],
-      ['START', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'GOAL'],
+      ['START', 'SAFE', 'SAFE', 'SAFE', 'GOAL', 'SAFE', 'SAFE', 'SAFE'],
     ]
   },
   {
