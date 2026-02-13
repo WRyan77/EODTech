@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -26,7 +27,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { textToSpeech } from '@/ai/flows/tts-flow';
 
 export default function BombDisposalPage() {
   const [levelIndex, setLevelIndex] = useState(0);
@@ -52,24 +52,23 @@ export default function BombDisposalPage() {
   
   const { toast } = useToast();
   const executionTimer = useRef<NodeJS.Timeout | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const speak = async (text: string) => {
-    setIsSpeaking(true);
-    try {
-      const { audioUri } = await textToSpeech(text);
-      if (audioRef.current) {
-        audioRef.current.src = audioUri;
-        audioRef.current.play();
-      } else {
-        const audio = new Audio(audioUri);
-        audioRef.current = audio;
-        audio.play();
-      }
-    } catch (error) {
-      console.error('Speech error:', error);
-    } finally {
-      setIsSpeaking(false);
+  /**
+   * Native Browser TTS (No GenAI)
+   */
+  const speak = (text: string) => {
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel(); // Stop any current speech
+      
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.9; 
+      utterance.pitch = 1.1; 
+      
+      utterance.onstart = () => setIsSpeaking(true);
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
+      
+      window.speechSynthesis.speak(utterance);
     }
   };
 
@@ -188,13 +187,13 @@ export default function BombDisposalPage() {
     gameSound.clear();
   };
 
-  const handleStartMission = async () => {
+  const handleStartMission = () => {
     if (nameInput.trim()) {
       const name = nameInput.trim();
       setAgentName(name);
       setShowNameDialog(false);
       gameSound.activate();
-      await speak(`Welcome Agent ${name}`);
+      speak(`Welcome Agent ${name}`);
     }
   };
 
