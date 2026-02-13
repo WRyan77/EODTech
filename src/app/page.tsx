@@ -55,7 +55,7 @@ export default function BombDisposalPage() {
   const executionTimer = useRef<NodeJS.Timeout | null>(null);
 
   /**
-   * Native Browser TTS with deeper "Male Robot" settings
+   * Universal Deep Robotic Voice
    */
   const speak = (text: string) => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -64,18 +64,20 @@ export default function BombDisposalPage() {
       const utterance = new SpeechSynthesisUtterance(text);
       
       const voices = window.speechSynthesis.getVoices();
+      // Prioritize male/robotic sounding voices
       const maleVoice = voices.find(v => 
         v.name.toLowerCase().includes('male') || 
         v.name.toLowerCase().includes('david') ||
-        v.name.toLowerCase().includes('google uk english male')
+        v.name.toLowerCase().includes('google uk english male') ||
+        v.name.toLowerCase().includes('microsoft james')
       );
       
       if (maleVoice) {
         utterance.voice = maleVoice;
       }
 
-      utterance.rate = 0.85; 
-      utterance.pitch = 0.7; 
+      utterance.rate = 0.8; 
+      utterance.pitch = 0.6; 
       
       utterance.onstart = () => setIsSpeaking(true);
       utterance.onend = () => setIsSpeaking(false);
@@ -208,19 +210,21 @@ export default function BombDisposalPage() {
       setShowNameDialog(false);
       setShowStartOverlay(true);
       gameSound.activate();
+      speak(`Signature accepted. Welcome, Agent ${name}. Preparing unit for Sector ${level.id}.`);
     }
   };
 
   const handleStartMission = () => {
     setShowStartOverlay(false);
     gameSound.activate();
-    speak(`Mission ${level.id}. ${level.name}.`);
+    speak(`Mission ${level.id}. ${level.name}. Engage.`);
   };
 
+  // Initial prompt when the dialog opens
   useEffect(() => {
     if (showNameDialog) {
       const timer = setTimeout(() => {
-        speak("Identify yourself, Agent. We need to calibrate the EOD Unit for your signature.");
+        speak("Identify yourself, Agent. We need to calibrate the unit for your signature.");
       }, 500);
       return () => clearTimeout(timer);
     }
@@ -278,7 +282,7 @@ export default function BombDisposalPage() {
               Incoming Mission
             </DialogTitle>
             <DialogDescription className="text-muted-foreground flex items-center gap-2">
-              Identify yourself, Agent. We need to calibrate the EOD Unit for your signature.
+              Identify yourself, Agent. Calibration required.
               {isSpeaking && <Volume2 className="w-4 h-4 text-primary animate-pulse" />}
             </DialogDescription>
           </DialogHeader>
@@ -325,6 +329,7 @@ export default function BombDisposalPage() {
                <User className="w-3 h-3 text-primary" />
                <span className="text-[10px] font-bold uppercase tracking-tighter text-muted-foreground">Agent:</span>
                <span className="text-[10px] font-bold uppercase tracking-tighter text-primary">{agentName || 'Initializing...'}</span>
+               {isSpeaking && <Volume2 className="w-3 h-3 text-primary animate-pulse ml-1" />}
              </div>
 
              {isDebugEnabled && (
@@ -348,12 +353,6 @@ export default function BombDisposalPage() {
                </div>
              )}
              
-             <div className="hidden md:flex gap-4">
-               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-tighter text-muted-foreground">
-                 <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                 Training: {Math.round(((levelIndex + 1) / INITIAL_LEVELS.length) * 100)}%
-               </div>
-             </div>
              <div className="px-3 py-1.5 bg-red-500/10 border border-red-500/20 rounded-full flex items-center gap-2">
                <ShieldAlert className="w-3 h-3 text-red-500 fill-red-500" />
                <span className="text-[10px] font-bold text-red-500 uppercase">Mission Active</span>
@@ -400,7 +399,7 @@ export default function BombDisposalPage() {
               <div className="absolute inset-0 bg-green-500/10 backdrop-blur-md rounded-xl flex items-center justify-center animate-in fade-in zoom-in duration-500 z-50">
                 <div className="bg-card border-2 border-green-500/50 p-8 rounded-2xl shadow-2xl text-center space-y-4 max-w-sm">
                   <div className="flex flex-col items-center gap-2">
-                    <span className="text-[10px] font-bold text-green-500 uppercase tracking-[0.3em]">New Objective</span>
+                    <span className="text-[10px] font-bold text-green-500 uppercase tracking-[0.3em]">Sector Uplink</span>
                     <h2 className="text-3xl font-black uppercase italic tracking-tighter text-white">Mission {level.id} Begin</h2>
                   </div>
                   <div className="py-4 border-y border-white/10">
